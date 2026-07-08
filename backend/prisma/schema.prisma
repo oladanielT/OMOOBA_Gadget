@@ -1,0 +1,419 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// -----------------------------------------------------------------------------
+// USER MANAGEMENT & AUTHENTICATION
+// -----------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  email         String    @unique
+  phone         String?   @unique
+  passwordHash  String
+  avatar        String?
+  role          String    @default("CUSTOMER")
+  status        String    @default("ACTIVE")
+  emailVerified Boolean   @default(false)
+  lastLogin     DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  addresses      Address[]
+  orders         Order[]
+  wishlist       Wishlist?
+  reviews        ProductReview[]
+  repairRequests RepairRequest[]
+  notifications  Notification[]
+  cart           Cart?
+  tradeIns       TradeInRequest[]
+  Review         Review[]
+}
+
+model Address {
+  id            String  @id @default(uuid())
+  userId        String
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isDefault     Boolean @default(false)
+  streetAddress String
+  city          String
+  state         String
+  country       String  @default("Nigeria")
+  postalCode    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// PRODUCTS, CATEGORIES, & BRANDS
+// -----------------------------------------------------------------------------
+
+model Category {
+  id               String     @id @default(uuid())
+  name             String
+  slug             String     @unique
+  icon             String?
+  bannerImage      String?
+  description      String?
+  parentCategoryId String?
+  parentCategory   Category?  @relation("SubCategories", fields: [parentCategoryId], references: [id])
+  subCategories    Category[] @relation("SubCategories")
+  displayOrder     Int        @default(0)
+  status           String     @default("ACTIVE")
+
+  products Product[]
+}
+
+model Brand {
+  id          String  @id @default(uuid())
+  name        String
+  slug        String  @unique
+  logo        String?
+  banner      String?
+  description String?
+  featured    Boolean @default(false)
+  status      String  @default("ACTIVE")
+
+  products Product[]
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  name       String
+  slug       String   @unique
+  sku        String   @unique
+  brandId    String
+  brand      Brand    @relation(fields: [brandId], references: [id])
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  description   String
+  price         Decimal
+  discountPrice Decimal?
+  costPrice     Decimal?
+
+  warranty  String?
+  condition String  @default("NEW") // NEW, UK_USED, etc.
+
+  featured    Boolean @default(false)
+  newArrival  Boolean @default(false)
+  studentDeal Boolean @default(false)
+  flashSale   Boolean @default(false)
+  status      String  @default("ACTIVE")
+
+  seoTitle       String?
+  seoDescription String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  images        ProductImage[]
+  inventory     Inventory?
+  reviews       ProductReview[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+  Review        Review[]
+}
+
+model ProductImage {
+  id           String  @id @default(uuid())
+  productId    String
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  thumbnail    Boolean @default(false)
+  displayOrder Int     @default(0)
+  altText      String?
+
+  createdAt DateTime @default(now())
+}
+
+model Inventory {
+  id                String   @id @default(uuid())
+  productId         String   @unique
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity          Int      @default(0)
+  minimumStock      Int      @default(5)
+  maximumStock      Int?
+  warehouseLocation String?
+  lastUpdated       DateTime @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// ORDERS & PAYMENTS
+// -----------------------------------------------------------------------------
+
+model Order {
+  id          String @id @default(uuid())
+  orderNumber String @unique
+  customerId  String
+  customer    User   @relation(fields: [customerId], references: [id])
+
+  subtotal    Decimal
+  discount    Decimal @default(0.00)
+  deliveryFee Decimal @default(0.00)
+  tax         Decimal @default(0.00)
+  total       Decimal
+
+  paymentStatus String @default("PENDING") // PENDING, PAID, FAILED
+  orderStatus   String @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+
+  deliveryAddress String
+  trackingNumber  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  quantity  Int
+  unitPrice Decimal
+  discount  Decimal @default(0.00)
+  subtotal  Decimal
+}
+
+model Payment {
+  id         String @id @default(uuid())
+  orderId    String
+  order      Order  @relation(fields: [orderId], references: [id])
+  customerId String
+
+  reference String    @unique // Paystack reference
+  provider  String    @default("PAYSTACK")
+  amount    Decimal
+  currency  String    @default("NGN")
+  status    String    @default("PENDING") // PENDING, SUCCESS, FAILED
+  paidAt    DateTime?
+  verified  Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// SHOPPING CART & WISHLIST
+// -----------------------------------------------------------------------------
+
+model Cart {
+  id         String   @id @default(uuid())
+  customerId String   @unique
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  addedAt   DateTime @default(now())
+}
+
+model Wishlist {
+  id         String   @id @default(uuid())
+  customerId String   @unique
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  items WishlistItem[]
+}
+
+model WishlistItem {
+  id         String   @id @default(uuid())
+  wishlistId String
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addedAt    DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// REVIEWS
+// -----------------------------------------------------------------------------
+
+model ProductReview {
+  id               String  @id @default(uuid())
+  productId        String
+  product          Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerId       String
+  customer         User    @relation(fields: [customerId], references: [id])
+  rating           Int
+  title            String?
+  comment          String
+  verifiedPurchase Boolean @default(false)
+  status           String  @default("PENDING") // PENDING, APPROVED, REJECTED
+
+  createdAt DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// REPAIR & TRADE-IN CENTRE
+// -----------------------------------------------------------------------------
+
+model RepairRequest {
+  id           String @id @default(uuid())
+  ticketNumber String @unique
+  customerId   String
+  customer     User   @relation(fields: [customerId], references: [id])
+
+  deviceBrand        String
+  deviceModel        String
+  problemDescription String
+
+  preferredDate DateTime?
+  preferredTime String?
+
+  assignedTechnician String?
+  status             String   @default("SUBMITTED") // SUBMITTED, DIAGNOSING, REPAIRING, COMPLETED
+  estimatedCost      Decimal?
+
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  images RepairImage[]
+}
+
+model RepairImage {
+  id              String        @id @default(uuid())
+  repairRequestId String
+  repairRequest   RepairRequest @relation(fields: [repairRequestId], references: [id], onDelete: Cascade)
+  imageUrl        String
+  uploadedAt      DateTime      @default(now())
+}
+
+model TradeInRequest {
+  id             String   @id @default(uuid())
+  customerId     String
+  deviceName     String
+  condition      String
+  estimatedValue Decimal?
+  status         String   @default("SUBMITTED")
+  submittedAt    DateTime @default(now())
+
+  images TradeInImage[]
+  User   User?          @relation(fields: [userId], references: [id])
+  userId String?
+}
+
+model TradeInImage {
+  id               String         @id @default(uuid())
+  tradeInRequestId String
+  tradeInRequest   TradeInRequest @relation(fields: [tradeInRequestId], references: [id], onDelete: Cascade)
+  imageUrl         String
+  uploadedAt       DateTime       @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// NOTIFICATIONS & CRM
+// -----------------------------------------------------------------------------
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Enquiries {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model MediaLibrary {
+  id         String   @id @default(uuid())
+  filename   String
+  url        String
+  type       String
+  folder     String?
+  size       Int
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+}
+
+model Banner {
+  id        String    @id @default(uuid())
+  title     String?
+  subtitle  String?
+  imageUrl  String
+  ctaText   String?
+  ctaLink   String?
+  priority  Int       @default(0)
+  status    String    @default("DRAFT") // PUBLISHED, DRAFT, ARCHIVED
+  startDate DateTime?
+  endDate   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Coupon {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  discountType  String // PERCENTAGE or FIXED
+  discountValue Decimal
+  minOrderValue Decimal?
+  maxUsage      Int?
+  usedCount     Int      @default(0)
+  validFrom     DateTime
+  validTo       DateTime
+  status        String   @default("ACTIVE")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  productId String
+  userId    String
+  rating    Int
+  comment   String?
+  status    String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  product   Product  @relation(fields: [productId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+model MediaAsset {
+  id        String   @id @default(uuid())
+  filename  String
+  url       String
+  mimetype  String
+  size      Int
+  createdAt DateTime @default(now())
+}
