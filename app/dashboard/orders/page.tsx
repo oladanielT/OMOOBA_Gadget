@@ -45,11 +45,31 @@ export default function OrdersPage() {
                         {new Date(order.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right flex flex-col items-end gap-2">
                       <p className="font-medium tabular-nums">{formatNaira(Number(order.total))}</p>
-                      <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground mt-1">
-                        {order.orderStatus}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground mt-1">
+                          {order.orderStatus}
+                        </span>
+                        {order.paymentStatus === 'PAID' && (
+                          <div className="flex flex-col items-end gap-1 mt-1">
+                            <a
+                              href={`/dashboard/orders/${order.id}`}
+                              className="inline-flex items-center text-xs font-medium text-primary hover:underline"
+                            >
+                              Track Order
+                            </a>
+                            <a
+                              href={`/invoice/${order.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center text-xs font-medium text-muted-foreground hover:text-primary hover:underline"
+                            >
+                              Download Invoice
+                            </a>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                   

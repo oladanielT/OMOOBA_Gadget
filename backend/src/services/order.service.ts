@@ -2,7 +2,7 @@ import prisma from '../database/prisma'
 
 export class OrderService {
   static async createOrder(customerId: string, data: any) {
-    const { items, deliveryAddress } = data
+    const { items, deliveryAddress, deliveryMethod = 'HOME_DELIVERY' } = data
 
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error('Order must contain at least one item')
@@ -38,7 +38,11 @@ export class OrderService {
       })
     }
     
-    const deliveryFee = 2500 // Flat rate for example
+    let deliveryFee = 2500
+    if (deliveryMethod === 'STORE_PICKUP') deliveryFee = 0
+    else if (deliveryMethod === 'EXPRESS_DELIVERY') deliveryFee = 5000
+    else if (deliveryMethod === 'INSURED_DELIVERY') deliveryFee = 10000
+
     const tax = subtotal * 0.075 // 7.5% VAT
     const total = subtotal + deliveryFee + tax
     
@@ -55,6 +59,7 @@ export class OrderService {
           tax,
           total,
           deliveryAddress,
+          deliveryMethod,
           items: {
             create: pricedItems.map((item: any) => ({
               productId: item.productId,

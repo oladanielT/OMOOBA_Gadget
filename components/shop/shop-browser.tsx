@@ -33,6 +33,10 @@ export function ShopBrowser({
   const activeCategory = searchParams.get('category')
 
   const [selectedBrands, setSelectedBrands] = useState<string[]>([])
+  const [selectedCondition, setSelectedCondition] = useState<string>('')
+  const [selectedStorage, setSelectedStorage] = useState<string>('')
+  const [maxPrice, setMaxPrice] = useState<number | ''>('')
+  
   const [sort, setSort] = useState<SortKey>('featured')
   const [inStockOnly, setInStockOnly] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
@@ -67,6 +71,15 @@ export function ShopBrowser({
     if (selectedBrands.length > 0) {
       result = result.filter((p) => selectedBrands.includes(p.brand))
     }
+    if (selectedCondition) {
+      result = result.filter((p) => p.condition === selectedCondition)
+    }
+    if (selectedStorage) {
+      result = result.filter((p) => p.storage?.includes(selectedStorage))
+    }
+    if (maxPrice !== '') {
+      result = result.filter((p) => p.price <= maxPrice)
+    }
     if (inStockOnly) {
       result = result.filter((p) => p.inStock)
     }
@@ -87,7 +100,7 @@ export function ShopBrowser({
         )
     }
     return result
-  }, [activeCategory, selectedBrands, inStockOnly, sort])
+  }, [activeCategory, selectedBrands, inStockOnly, sort, selectedCondition, selectedStorage, maxPrice])
 
   const filtersContent = (
     <div className="flex flex-col gap-6">
@@ -147,6 +160,76 @@ export function ShopBrowser({
               </span>
             </label>
           ))}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div>
+        <h3 className="text-sm font-semibold">Condition</h3>
+        <div className="mt-3 flex flex-col gap-2">
+          {['NEW', 'UK_USED'].map((cond) => (
+            <label key={cond} className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <input
+                type="radio"
+                name="condition"
+                checked={selectedCondition === cond}
+                onChange={() => setSelectedCondition(cond)}
+                className="size-4 accent-primary"
+              />
+              <span className={selectedCondition === cond ? 'font-medium' : 'text-muted-foreground'}>
+                {cond === 'NEW' ? 'Brand New' : 'UK Used'}
+              </span>
+            </label>
+          ))}
+          {selectedCondition && (
+            <button onClick={() => setSelectedCondition('')} className="text-left text-xs text-primary hover:underline">Clear</button>
+          )}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div>
+        <h3 className="text-sm font-semibold">Storage</h3>
+        <div className="mt-3 flex flex-col gap-2">
+          {['64GB', '128GB', '256GB', '512GB', '1TB'].map((st) => (
+            <label key={st} className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <input
+                type="radio"
+                name="storage"
+                checked={selectedStorage === st}
+                onChange={() => setSelectedStorage(st)}
+                className="size-4 accent-primary"
+              />
+              <span className={selectedStorage === st ? 'font-medium' : 'text-muted-foreground'}>
+                {st}
+              </span>
+            </label>
+          ))}
+          {selectedStorage && (
+            <button onClick={() => setSelectedStorage('')} className="text-left text-xs text-primary hover:underline">Clear</button>
+          )}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div>
+        <h3 className="text-sm font-semibold flex justify-between">
+          Max Price 
+          <span className="font-normal text-muted-foreground">{maxPrice ? `₦${maxPrice.toLocaleString()}` : ''}</span>
+        </h3>
+        <div className="mt-3">
+          <input
+            type="range"
+            min="10000"
+            max="3000000"
+            step="10000"
+            value={maxPrice === '' ? 3000000 : maxPrice}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            className="w-full accent-primary"
+          />
         </div>
       </div>
 
@@ -227,6 +310,9 @@ export function ShopBrowser({
                 size="sm"
                 onClick={() => {
                   setSelectedBrands([])
+                  setSelectedCondition('')
+                  setSelectedStorage('')
+                  setMaxPrice('')
                   setInStockOnly(false)
                 }}
               >

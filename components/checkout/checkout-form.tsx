@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,7 +8,7 @@ import * as z from 'zod'
 import { CheckCircle2, CreditCard, ShieldCheck } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { formatNaira } from '@/lib/products'
-import { createOrder, verifyPayment } from '@/lib/api'
+import { createOrder, verifyPayment, getAddresses } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -32,8 +32,15 @@ export function CheckoutForm() {
   const { detailed, subtotal, clear } = useCart()
   const [isProcessing, setIsProcessing] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([])
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState(true)
+  const [deliveryMethod, setDeliveryMethod] = useState('HOME_DELIVERY')
 
-  const deliveryFee = 2500
+  let deliveryFee = 2500
+  if (deliveryMethod === 'STORE_PICKUP') deliveryFee = 0
+  else if (deliveryMethod === 'EXPRESS_DELIVERY') deliveryFee = 5000
+  else if (deliveryMethod === 'INSURED_DELIVERY') deliveryFee = 10000
+
   const tax = subtotal * 0.075
   const total = subtotal + deliveryFee + tax
 
@@ -50,6 +57,43 @@ export function CheckoutForm() {
     },
   })
 
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        if (!token) return
+
+        const addressesRes = await getAddresses()
+        if (addressesRes?.success && addressesRes.data.length > 0) {
+          setSavedAddresses(addressesRes.data)
+          const defaultAddress = addressesRes.data.find((a: any) => a.isDefault) || addressesRes.data[0]
+          
+          // Pre-fill form with default address
+          form.setValue('address', defaultAddress.streetAddress)
+          form.setValue('city', defaultAddress.city)
+          form.setValue('state', defaultAddress.state)
+          
+          // Also get user info from localStorage if available
+          const userStr = localStorage.getItem('user')
+          if (userStr) {
+            try {
+              const user = JSON.parse(userStr)
+              if (user.firstName) form.setValue('firstName', user.firstName)
+              if (user.lastName) form.setValue('lastName', user.lastName)
+              if (user.email) form.setValue('email', user.email)
+              if (user.phone) form.setValue('phone', user.phone)
+            } catch (e) {}
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch user data', error)
+      } finally {
+        setIsLoadingAddresses(false)
+      }
+    }
+    fetchUserData()
+  }, [form])
+
   async function onSubmit(data: CheckoutValues) {
     setIsProcessing(true)
     
@@ -64,6 +108,7 @@ export function CheckoutForm() {
       // Create an order in the database
       const orderPayload = {
         deliveryAddress: `${data.address}, ${data.city}, ${data.state}`,
+        deliveryMethod,
         items: detailed.map(({ item, product }) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -178,9 +223,84 @@ export function CheckoutForm() {
 
             <Separator />
 
+            {/* Delivery Method */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold">Delivery Method</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  { id: 'STORE_PICKUP', label: 'Store Pickup', fee: 0, desc: 'Pick up at our Lagos store' },
+                  { id: 'HOME_DELIVERY', label: 'Home Delivery', fee: 2500, desc: 'Standard 3-5 days delivery' },
+                  { id: 'EXPRESS_DELIVERY', label: 'Express Delivery', fee: 5000, desc: 'Next-day delivery' },
+                  { id: 'INSURED_DELIVERY', label: 'Insured Delivery', fee: 10000, desc: 'Fully insured priority shipping' }
+                ].map(method => (
+                  <div
+                    key={method.id}
+                    onClick={() => setDeliveryMethod(method.id)}
+                    className={`cursor-pointer rounded-lg border p-4 transition-colors hover:border-primary ${
+                      deliveryMethod === method.id ? 'border-primary bg-primary/5' : 'bg-card'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium text-sm">{method.label}</p>
+                      {deliveryMethod === method.id && (
+                        <CheckCircle2 className="size-4 text-primary" />
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">{method.desc}</p>
+                    <p className="mt-2 font-medium text-sm tabular-nums">
+                      {method.fee === 0 ? 'Free' : formatNaira(method.fee)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <Separator />
+
             {/* Shipping Info */}
             <div className="space-y-4">
-              <h2 className="text-xl font-semibold">Delivery Address</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Delivery Address</h2>
+              </div>
+              
+              {savedAddresses.length > 0 && (
+                <div className="mb-6 space-y-3">
+                  <Label>Saved Addresses</Label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {savedAddresses.map((addr) => (
+                      <div 
+                        key={addr.id}
+                        onClick={() => {
+                          form.setValue('address', addr.streetAddress)
+                          form.setValue('city', addr.city)
+                          form.setValue('state', addr.state)
+                        }}
+                        className={`cursor-pointer rounded-lg border p-4 transition-colors hover:border-primary ${
+                          form.watch('address') === addr.streetAddress ? 'border-primary bg-primary/5' : 'bg-card'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <p className="font-medium text-sm">{addr.isDefault ? 'Default Address' : 'Address'}</p>
+                          {form.watch('address') === addr.streetAddress && (
+                            <CheckCircle2 className="size-4 text-primary" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">{addr.streetAddress}</p>
+                        <p className="text-sm text-muted-foreground">{addr.city}, {addr.state}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="relative py-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <Separator />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">Or enter new address</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="address">Street address</Label>

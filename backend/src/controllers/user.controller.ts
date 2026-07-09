@@ -59,7 +59,9 @@ export class UserController {
 
   static async createRepair(req: AuthRequest, res: Response) {
     try {
-      const data = await UserService.createRepair(req.user!.id, req.body)
+      const files = Array.isArray(req.files) ? req.files as Express.Multer.File[] : []
+      const imageUrls = files.map((file) => `/uploads/${file.filename}`)
+      const data = await UserService.createRepair(req.user!.id, req.body, imageUrls)
       res.status(201).json({ success: true, data })
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message })
@@ -79,6 +81,51 @@ export class UserController {
     try {
       const data = await UserService.createTradeIn(req.user!.id, req.body)
       res.status(201).json({ success: true, data })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
+
+  static async getAddresses(req: AuthRequest, res: Response) {
+    try {
+      const data = await UserService.getAddresses(req.user!.id)
+      res.status(200).json({ success: true, data })
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message })
+    }
+  }
+
+  static async createAddress(req: AuthRequest, res: Response) {
+    try {
+      const data = await UserService.createAddress(req.user!.id, req.body)
+      res.status(201).json({ success: true, data })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
+
+  static async updateAddress(req: AuthRequest, res: Response) {
+    try {
+      const data = await UserService.updateAddress(req.user!.id, req.params.id, req.body)
+      res.status(200).json({ success: true, data })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
+
+  static async deleteAddress(req: AuthRequest, res: Response) {
+    try {
+      await UserService.deleteAddress(req.user!.id, req.params.id)
+      res.status(200).json({ success: true })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
+
+  static async setDefaultAddress(req: AuthRequest, res: Response) {
+    try {
+      const data = await UserService.setDefaultAddress(req.user!.id, req.params.id)
+      res.status(200).json({ success: true, data })
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message })
     }

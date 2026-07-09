@@ -90,7 +90,7 @@ export class UserService {
     })
   }
 
-  static async createRepair(userId: string, data: any) {
+  static async createRepair(userId: string, data: any, imageUrls: string[] = []) {
     const ticketNumber = `REP-${Date.now().toString().slice(-8)}`
 
     return prisma.repairRequest.create({
@@ -99,9 +99,17 @@ export class UserService {
         customerId: userId,
         deviceBrand: data.deviceBrand,
         deviceModel: data.deviceModel,
+        deviceType: data.deviceType,
+        issueCategory: data.issueCategory,
+        serviceMode: data.serviceMode,
+        estimatedPriceMin: data.estimatedPriceMin ? Number(data.estimatedPriceMin) : undefined,
+        estimatedPriceMax: data.estimatedPriceMax ? Number(data.estimatedPriceMax) : undefined,
         problemDescription: data.problemDescription,
         preferredDate: data.preferredDate ? new Date(data.preferredDate) : undefined,
-        preferredTime: data.preferredTime
+        preferredTime: data.preferredTime,
+        images: imageUrls.length > 0 ? {
+          create: imageUrls.map((imageUrl) => ({ imageUrl }))
+        } : undefined
       },
       include: { images: true }
     })
@@ -123,6 +131,75 @@ export class UserService {
         condition: data.condition
       },
       include: { images: true }
+    })
+  }
+
+  static async getAddresses(userId: string) {
+    return prisma.address.findMany({
+      where: { userId },
+      orderBy: { isDefault: 'desc' }
+    })
+  }
+
+  static async createAddress(userId: string, data: any) {
+    if (data.isDefault) {
+      await prisma.address.updateMany({
+        where: { userId },
+        data: { isDefault: false }
+      })
+    }
+
+    const count = await prisma.address.count({ where: { userId } })
+    
+    return prisma.address.create({
+      data: {
+        userId,
+        streetAddress: data.streetAddress,
+        city: data.city,
+        state: data.state,
+        country: data.country || 'Nigeria',
+        postalCode: data.postalCode,
+        isDefault: data.isDefault || count === 0
+      }
+    })
+  }
+
+  static async updateAddress(userId: string, addressId: string, data: any) {
+    if (data.isDefault) {
+      await prisma.address.updateMany({
+        where: { userId },
+        data: { isDefault: false }
+      })
+    }
+
+    return prisma.address.update({
+      where: { id: addressId, userId },
+      data: {
+        streetAddress: data.streetAddress,
+        city: data.city,
+        state: data.state,
+        country: data.country,
+        postalCode: data.postalCode,
+        isDefault: data.isDefault
+      }
+    })
+  }
+
+  static async deleteAddress(userId: string, addressId: string) {
+    return prisma.address.delete({
+      where: { id: addressId, userId }
+    })
+  }
+
+  static async setDefaultAddress(userId: string, addressId: string) {
+    await prisma.address.updateMany({
+      where: { userId },
+      data: { isDefault: false }
+    })
+
+    return prisma.address.update({
+      where: { id: addressId, userId },
+      data: { isDefault: true }
     })
   }
 }

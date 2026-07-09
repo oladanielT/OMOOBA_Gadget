@@ -17,5 +17,6 @@ router.post('/:id/reviews', authenticate, ProductController.submitReview)
 router.post('/', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.create)
 router.put('/:id', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.update)
 router.delete('/:id', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.delete)
+router.post('/:id/back-in-stock', ProductController.subscribeBackInStock)
 
 export default router

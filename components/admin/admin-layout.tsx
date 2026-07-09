@@ -70,7 +70,7 @@ const SIDEBAR_GROUPS = [
   }
 ]
 
-export function AdminSidebar() {
+export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
@@ -95,6 +95,7 @@ export function AdminSidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={onNavigate}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                       isActive 
                         ? 'bg-primary text-primary-foreground' 
@@ -116,6 +117,7 @@ export function AdminSidebar() {
 
 export function AdminHeader() {
   const router = useRouter()
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [adminName, setAdminName] = useState('Admin User')
   const [adminRole, setAdminRole] = useState('Admin')
 
@@ -140,10 +142,33 @@ export function AdminHeader() {
     }
   }, [router])
 
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileOpen])
+
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-b bg-background px-6">
+    <header className="relative z-40 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-3 sm:h-16 sm:gap-4 sm:px-6">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="md:hidden"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open admin navigation"
+        aria-expanded={mobileOpen}
+      >
+        <Menu className="size-5" />
+      </Button>
       <div className="flex flex-1 items-center gap-4">
-        <h1 className="text-lg font-semibold">Dashboard</h1>
+        <h1 className="truncate text-base font-semibold sm:text-lg">Dashboard</h1>
       </div>
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon">
@@ -157,6 +182,25 @@ export function AdminHeader() {
           </div>
         </div>
       </div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close admin navigation"
+          />
+          <div className="absolute left-0 top-0 h-full w-[min(20rem,88vw)] overflow-hidden bg-background shadow-xl">
+            <button
+              className="absolute right-3 top-3 z-10 inline-flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-muted"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close admin navigation"
+            >
+              <X className="size-5" />
+            </button>
+            <AdminSidebar onNavigate={() => setMobileOpen(false)} />
+          </div>
+        </div>
+      )}
     </header>
   )
 }

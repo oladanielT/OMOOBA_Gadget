@@ -10,5 +10,6 @@ router.use(authenticate)
 router.post('/', OrderController.create)
 router.post('/verify-payment', OrderController.verifyPayment)
 router.get('/history', OrderController.getHistory)
+router.get('/:id', OrderController.getById)
 
 export default router

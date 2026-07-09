@@ -62,4 +62,25 @@ export class OrderController {
       })
     }
   }
+
+  static async getById(req: AuthRequest, res: Response) {
+    try {
+      const customerId = req.user!.id
+      const orderId = req.params.id as string
+      const result = await OrderService.getOrderById(orderId, customerId)
+      res.status(200).json({
+        success: true,
+        message: 'Order retrieved',
+        data: result,
+        meta: {}
+      })
+    } catch (error: any) {
+      res.status(404).json({
+        success: false,
+        message: error.message,
+        data: null,
+        meta: {}
+      })
+    }
+  }
 }

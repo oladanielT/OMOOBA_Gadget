@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Menu, ShoppingBag, User, X } from 'lucide-react'
+import { Menu, Search, ShoppingCart, User, X } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { CartDrawer } from '@/components/cart/cart-drawer'
 import { getCategories } from '@/lib/api'
@@ -19,10 +19,28 @@ export function SiteHeader() {
   const { count, setOpen } = useCart()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [categories, setCategories] = useState<any[]>([])
+  const [accountHref, setAccountHref] = useState('/login')
 
   useEffect(() => {
     getCategories().then(setCategories)
   }, [])
+
+  useEffect(() => {
+    setAccountHref(localStorage.getItem('token') ? '/dashboard' : '/login')
+  }, [])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileOpen])
 
   const navLinks = [
     { label: 'Shop All', href: '/shop' },
@@ -33,29 +51,31 @@ export function SiteHeader() {
   ]
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
+    <>
+      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       {/* Announcement bar */}
-      <div className="bg-foreground text-background">
-        <p className="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium tracking-wide">
+      <div className="bg-foreground text-background max-[280px]:hidden">
+        <p className="mx-auto max-w-7xl px-3 py-2 text-center text-xs font-medium tracking-wide sm:px-4">
           Free next-day delivery in Lagos & Abuja on orders over{' '}
           {'\u20A6'}500,000
         </p>
       </div>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4">
         <button
-          className="lg:hidden"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted lg:hidden"
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
+          aria-expanded={mobileOpen}
         >
           <Menu className="size-5" />
         </button>
 
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex min-w-0 items-center gap-2">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary font-serif text-lg font-semibold text-primary-foreground">
             O
           </span>
-          <span className="font-serif text-xl font-semibold tracking-tight">
+          <span className="font-serif text-xl font-semibold tracking-tight max-[360px]:hidden">
             OMOOBA
           </span>
         </Link>
@@ -81,7 +101,7 @@ export function SiteHeader() {
             className="hidden sm:inline-flex"
             asChild
           >
-            <Link href="/login">
+            <Link href={accountHref}>
               <User className="size-5" />
             </Link>
           </Button>
@@ -92,7 +112,7 @@ export function SiteHeader() {
             onClick={() => setOpen(true)}
             aria-label={`Cart, ${count} items`}
           >
-            <ShoppingBag className="size-5" />
+            <ShoppingCart className="size-5" />
             {count > 0 && (
               <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
                 {count}
@@ -115,29 +135,73 @@ export function SiteHeader() {
             </Link>
           ))}
           <span className="ml-auto text-xs text-muted-foreground">
-            Genuine devices · Warranty-backed · Paystack secured
+            Genuine devices - Warranty-backed - Paystack secured
           </span>
         </div>
       </div>
 
+      </header>
+
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-[100] lg:hidden">
           <div
             className="absolute inset-0 bg-black/40"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute left-0 top-0 flex h-full w-4/5 max-w-xs flex-col bg-background p-5 shadow-xl">
-            <div className="flex items-center justify-between">
-              <span className="font-serif text-lg font-semibold">OMOOBA</span>
+          <div className="absolute left-0 top-0 flex h-full w-[min(20rem,88vw)] flex-col overflow-y-auto bg-background p-4 pt-[max(1rem,env(safe-area-inset-top))] shadow-xl sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-w-0 items-center gap-2"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary font-serif text-lg font-semibold text-primary-foreground">
+                  O
+                </span>
+                <span className="truncate font-serif text-lg font-semibold">
+                  OMOOBA
+                </span>
+              </Link>
               <button
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <nav className="mt-6 flex flex-col gap-1">
+
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              <Link
+                href="/shop"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium"
+              >
+                <Search className="size-4" />
+                Shop
+              </Link>
+              <Link
+                href={accountHref}
+                onClick={() => setMobileOpen(false)}
+                className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium"
+              >
+                <User className="size-4" />
+                Account
+              </Link>
+              <button
+                onClick={() => {
+                  setMobileOpen(false)
+                  setOpen(true)
+                }}
+                className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium"
+              >
+                <ShoppingCart className="size-4" />
+                Cart
+              </button>
+            </div>
+
+            <nav className="mt-5 flex flex-col gap-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.label}
@@ -171,6 +235,6 @@ export function SiteHeader() {
       )}
 
       <CartDrawer />
-    </header>
+    </>
   )
 }

@@ -158,4 +158,16 @@ export class ProductController {
       res.status(400).json({ success: false, message: error.message })
     }
   }
+
+  static async subscribeBackInStock(req: Request, res: Response) {
+    try {
+      const id = req.params.id as string
+      const { email } = req.body
+      if (!email) throw new Error('Email is required')
+      const result = await ProductService.subscribeBackInStock(id, email)
+      res.status(201).json({ success: true, message: 'Subscribed successfully', data: result })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
 }

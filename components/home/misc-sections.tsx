@@ -80,29 +80,71 @@ export function StoreGallery() {
   )
 }
 
-export function VisitStore() {
+export function VisitStore({ settings }: { settings?: any }) {
+  const address = settings?.address || '123 Mayfair Road, Ile-Ife, Osun State'
+  const hours = settings?.workingHours || 'Mon - Sat: 9:00 AM - 6:00 PM'
+  const phone = settings?.phone || '+234 800 000 0000'
+  const email = settings?.email || 'hello@omooba.com'
+  
+  const mapQuery = encodeURIComponent(address)
+  const mapUrl = `https://www.google.com/maps?q=${mapQuery}`
+  const iframeUrl = settings?.mapIframeUrl || `https://www.google.com/maps?q=${mapQuery}&output=embed`
+  const bgImage = settings?.visitUsBgImage
+
   return (
-    <section className="bg-foreground text-background py-16">
-      <div className="mx-auto max-w-7xl px-4 grid md:grid-cols-2 gap-10 items-center">
+    <section className="relative py-24 text-white overflow-hidden">
+      {/* Dynamic Background Image overlay with dark gradient */}
+      <div className="absolute inset-0 z-0">
+        {bgImage ? (
+          <Image src={bgImage} alt="Visit OMOOBA" fill className="object-cover" />
+        ) : (
+          <div className="w-full h-full bg-foreground" />
+        )}
+        <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-7xl px-4 grid md:grid-cols-2 gap-10 items-center">
         <div>
-          <h2 className="font-serif text-3xl font-semibold tracking-tight">Visit our store</h2>
-          <p className="mt-4 text-background/80">
+          <h2 className="font-serif text-4xl font-semibold tracking-tight">Visit our store</h2>
+          <p className="mt-4 text-white/80 max-w-md text-lg">
             Come experience the latest gadgets in person. Our expert staff are ready to help you find the perfect device.
           </p>
-          <div className="mt-8 space-y-4">
+          <div className="mt-10 grid grid-cols-2 gap-6">
             <div>
-              <p className="font-medium text-primary">Address</p>
-              <p className="text-background/80">123 Mayfair Road, Ile-Ife, Osun State</p>
+              <p className="font-medium text-orange-400">Address</p>
+              <p className="text-white/80 mt-1">{address}</p>
             </div>
             <div>
-              <p className="font-medium text-primary">Hours</p>
-              <p className="text-background/80">Mon - Sat: 9:00 AM - 6:00 PM</p>
+              <p className="font-medium text-orange-400">Hours</p>
+              <p className="text-white/80 mt-1">{hours}</p>
+            </div>
+            <div>
+              <p className="font-medium text-orange-400">Phone</p>
+              <p className="text-white/80 mt-1">{phone}</p>
+            </div>
+            <div>
+              <p className="font-medium text-orange-400">Email</p>
+              <p className="text-white/80 mt-1">{email}</p>
             </div>
           </div>
-          <Button className="mt-8" variant="secondary">Get Directions</Button>
+          <a 
+            href={mapUrl} 
+            target="_blank" 
+            rel="noreferrer"
+            className="mt-10 inline-flex items-center justify-center bg-orange-500 hover:bg-orange-600 text-white rounded-full px-8 py-4 text-lg font-medium transition-colors"
+          >
+            Get Directions
+          </a>
         </div>
-        <div className="aspect-video bg-muted/20 rounded-xl flex items-center justify-center text-background/50">
-          [Interactive Map Placeholder]
+        <div className="aspect-[4/3] md:aspect-square lg:aspect-video overflow-hidden rounded-3xl border-2 border-white/10 shadow-2xl relative">
+          <iframe
+            title="Map to OMOOBA store"
+            src={iframeUrl}
+            className="absolute inset-0 h-full w-full"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
         </div>
       </div>
     </section>

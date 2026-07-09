@@ -29,19 +29,19 @@ export async function SiteFooter() {
     {
       title: 'Company',
       links: [
-        { label: 'About OMOOBA', href: '/shop' },
-        { label: 'Store Locations', href: '/shop' },
-        { label: 'Careers', href: '/shop' },
-        { label: 'Contact', href: '/shop' },
+        { label: 'About OMOOBA', href: '/about' },
+        { label: 'Store Locations', href: '/locations' },
+        { label: 'Careers', href: '/careers' },
+        { label: 'Contact', href: '/contact' },
       ],
     },
     {
       title: 'Support',
       links: [
-        { label: 'Warranty', href: '/shop' },
-        { label: 'Returns & Refunds', href: '/shop' },
-        { label: 'Delivery', href: '/shop' },
-        { label: 'FAQs', href: '/shop' },
+        { label: 'Warranty', href: '/warranty' },
+        { label: 'Returns & Refunds', href: '/returns' },
+        { label: 'Delivery', href: '/delivery' },
+        { label: 'FAQs', href: '/faqs' },
       ],
     },
   ]
@@ -49,8 +49,8 @@ export async function SiteFooter() {
   return (
     <footer className="border-t bg-card">
       <div className="mx-auto max-w-7xl px-4 py-14">
-        <div className="grid gap-10 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
-          <div className="max-w-xs">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+          <div className="max-w-xs sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-md bg-primary font-serif text-lg font-semibold text-primary-foreground">
                 O
@@ -86,11 +86,11 @@ export async function SiteFooter() {
           <p className="text-xs text-muted-foreground">
             &copy; {new Date().getFullYear()} OMOOBA. All rights reserved.
           </p>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <Link href="/shop" className="hover:text-foreground">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:justify-end">
+            <Link href="/privacy" className="hover:text-foreground">
               Privacy
             </Link>
-            <Link href="/shop" className="hover:text-foreground">
+            <Link href="/terms" className="hover:text-foreground">
               Terms
             </Link>
             <span>Secured by Paystack</span>

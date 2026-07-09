@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getRepairs } from '@/lib/api'
+import { formatNaira } from '@/lib/products'
 
 export default function RepairsPage() {
   const [repairs, setRepairs] = useState<any[]>([])
@@ -31,12 +32,23 @@ export default function RepairsPage() {
         ) : repairs.length > 0 ? (
           <div className="divide-y">
             {repairs.map((repair) => (
-              <div key={repair.id} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <div key={repair.id} className="flex flex-col gap-3 py-5 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="font-medium">{repair.ticketNumber}</p>
                   <p className="text-sm text-muted-foreground">
-                    {repair.deviceBrand} {repair.deviceModel}
+                    {repair.deviceType ? `${repair.deviceType} - ` : ''}{repair.deviceBrand} {repair.deviceModel}
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                    {repair.issueCategory && <span className="rounded-full bg-muted px-2 py-1">{repair.issueCategory}</span>}
+                    {repair.serviceMode && <span className="rounded-full bg-muted px-2 py-1">{repair.serviceMode === 'PICKUP' ? 'Pickup' : 'Drop-off'}</span>}
+                    {repair.preferredDate && <span className="rounded-full bg-muted px-2 py-1">{new Date(repair.preferredDate).toLocaleDateString()} {repair.preferredTime}</span>}
+                    {repair.estimatedPriceMin && repair.estimatedPriceMax && (
+                      <span className="rounded-full bg-muted px-2 py-1">
+                        {formatNaira(Number(repair.estimatedPriceMin))} - {formatNaira(Number(repair.estimatedPriceMax))}
+                      </span>
+                    )}
+                    {repair.images?.length > 0 && <span className="rounded-full bg-muted px-2 py-1">{repair.images.length} photo(s)</span>}
+                  </div>
                   <p className="mt-1 text-sm text-muted-foreground">{repair.problemDescription}</p>
                 </div>
                 <span className="w-fit rounded-full bg-muted px-2.5 py-1 text-sm font-medium">

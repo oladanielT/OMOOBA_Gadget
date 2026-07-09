@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Manrope, Fraunces } from 'next/font/google'
 import { CartProvider } from '@/components/cart/cart-provider'
+import { WhatsAppCTA } from '@/components/whatsapp-cta'
 import './globals.css'
 
 const manrope = Manrope({
@@ -60,6 +61,7 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased">
         <CartProvider>{children}</CartProvider>
+        <WhatsAppCTA />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
