@@ -61,12 +61,12 @@ export default function RootLayout({
       className={`${manrope.variable} ${fraunces.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <CartProvider>{children}</CartProvider>
-        <WhatsAppCTA />
+        
         <CartProvider>
           <LoadingBar />
           {children}
         </CartProvider>
+        <WhatsAppCTA />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
