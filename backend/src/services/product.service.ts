@@ -10,7 +10,19 @@ export class ProductService {
   }
 
   static async getAllProducts(query: any) {
-    const { page = 1, limit = 50, category, brand, search, studentDeal } = query
+    const { 
+      page = 1, 
+      limit = 50, 
+      category, 
+      brand, 
+      search, 
+      studentDeal,
+      minPrice,
+      maxPrice,
+      sku,
+      condition,
+      storage
+    } = query
     
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
@@ -31,10 +43,36 @@ export class ProductService {
       where.studentDeal = true
     }
 
+    if (minPrice || maxPrice) {
+      where.price = {}
+      if (minPrice) where.price.gte = Number(minPrice)
+      if (maxPrice) where.price.lte = Number(maxPrice)
+    }
+
+    if (sku) {
+      where.sku = { contains: sku, mode: 'insensitive' }
+    }
+
+    if (condition) {
+      where.condition = { equals: condition, mode: 'insensitive' }
+    }
+
+    if (storage) {
+      where.storage = { contains: storage, mode: 'insensitive' }
+    }
+
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } }
+        { description: { contains: search, mode: 'insensitive' } },
+        { processor: { contains: search, mode: 'insensitive' } },
+        { ram: { contains: search, mode: 'insensitive' } },
+        { display: { contains: search, mode: 'insensitive' } },
+        { camera: { contains: search, mode: 'insensitive' } },
+        { brand: { name: { contains: search, mode: 'insensitive' } } },
+        { category: { name: { contains: search, mode: 'insensitive' } } },
+        { sku: { contains: search, mode: 'insensitive' } },
+        { storage: { contains: search, mode: 'insensitive' } }
       ]
     }
 
@@ -115,6 +153,15 @@ export class ProductService {
         status: data.status || 'ACTIVE',
         condition: data.condition || 'NEW',
         warranty: data.warranty,
+        conditionGrade: data.conditionGrade,
+        processor: data.processor,
+        ram: data.ram,
+        storage: data.storage,
+        display: data.display,
+        camera: data.camera,
+        battery: data.battery,
+        includedAccessories: data.includedAccessories,
+        colors: data.colors,
         featured: Boolean(data.featured),
         newArrival: Boolean(data.newArrival),
         studentDeal: Boolean(data.studentDeal),
@@ -154,6 +201,15 @@ export class ProductService {
         status: data.status,
         condition: data.condition,
         warranty: data.warranty,
+        conditionGrade: data.conditionGrade,
+        processor: data.processor,
+        ram: data.ram,
+        storage: data.storage,
+        display: data.display,
+        camera: data.camera,
+        battery: data.battery,
+        includedAccessories: data.includedAccessories,
+        colors: data.colors,
         featured: data.featured,
         newArrival: data.newArrival,
         studentDeal: data.studentDeal,
@@ -207,6 +263,26 @@ export class ProductService {
         rating: data.rating,
         comment: data.comment,
         title: data.title
+      }
+    })
+  }
+
+  static async subscribeBackInStock(productId: string, email: string) {
+    return prisma.backInStockAlert.upsert({
+      where: {
+        productId_email: {
+          productId,
+          email
+        }
+      },
+      update: {
+        status: 'PENDING',
+        notifiedAt: null
+      },
+      create: {
+        productId,
+        email,
+        status: 'PENDING'
       }
     })
   }

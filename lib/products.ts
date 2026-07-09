@@ -12,6 +12,17 @@ export type Product = {
   reviews: number
   storage?: string
   colors: string[]
+  specs: {
+    processor?: string
+    ram?: string
+    storage?: string
+    display?: string
+    camera?: string
+    battery?: string
+    warranty?: string
+    conditionGrade?: string
+    includedAccessories?: string
+  }
   badge?: string
   inStock: boolean
   highlights: string[]

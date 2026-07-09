@@ -139,6 +139,13 @@ export async function getOrders() {
   return data
 }
 
+export async function getOrderById(id: string) {
+  const { data } = await api.get(`/orders/${id}`, {
+    headers: getAuthHeaders()
+  })
+  return data
+}
+
 export async function getWishlist() {
   const { data } = await api.get('/user/wishlist', { headers: getAuthHeaders() })
   return data
@@ -160,7 +167,13 @@ export async function getRepairs() {
 }
 
 export async function createRepair(payload: any) {
-  const { data } = await api.post('/user/repairs', payload, { headers: getAuthHeaders() })
+  const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData
+  const { data } = await api.post('/user/repairs', payload, {
+    headers: {
+      ...getAuthHeaders(),
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    },
+  })
   return data
 }
 
@@ -222,6 +235,11 @@ export async function submitProductReview(productId: string, payload: any) {
   const { data } = await api.post(`/products/${productId}/reviews`, payload, {
     headers: getAuthHeaders()
   })
+  return data
+}
+
+export async function subscribeBackInStock(productId: string, email: string) {
+  const { data } = await api.post(`/products/${productId}/back-in-stock`, { email })
   return data
 }
 
@@ -320,6 +338,31 @@ export async function adminDelete(path: string) {
   return data
 }
 
+export async function getAddresses() {
+  const { data } = await api.get('/user/addresses', { headers: getAuthHeaders() })
+  return data
+}
+
+export async function createAddress(payload: any) {
+  const { data } = await api.post('/user/addresses', payload, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function updateAddress(addressId: string, payload: any) {
+  const { data } = await api.put(`/user/addresses/${addressId}`, payload, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function deleteAddress(addressId: string) {
+  const { data } = await api.delete(`/user/addresses/${addressId}`, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function setDefaultAddress(addressId: string) {
+  const { data } = await api.post(`/user/addresses/${addressId}/default`, {}, { headers: getAuthHeaders() })
+  return data
+}
+
 function mapProduct(p: any): Product {
   return {
     id: p.id,
@@ -335,11 +378,28 @@ function mapProduct(p: any): Product {
       ? Number((p.reviews.reduce((acc: number, r: any) => acc + r.rating, 0) / p.reviews.length).toFixed(1))
       : 0,
     reviews: p.reviews ? p.reviews.length : 0,
-    storage: '256GB', // Hardcoded until we add attributes
-    colors: ['Standard'], // Hardcoded until we add attributes
+    storage: p.storage || undefined,
+    colors: parseList(p.colors, 'Standard'),
+    specs: {
+      processor: p.processor || undefined,
+      ram: p.ram || undefined,
+      storage: p.storage || undefined,
+      display: p.display || undefined,
+      camera: p.camera || undefined,
+      battery: p.battery || undefined,
+      warranty: p.warranty || undefined,
+      conditionGrade: p.conditionGrade || undefined,
+      includedAccessories: p.includedAccessories || undefined,
+    },
     badge: p.featured ? 'Featured' : undefined,
     inStock: p.status === 'ACTIVE',
     highlights: [],
     description: p.description || '',
   }
+}
+
+function parseList(value: string | undefined | null, fallback: string): string[] {
+  if (!value) return [fallback]
+  const items = value.split(',').map((item) => item.trim()).filter(Boolean)
+  return items.length > 0 ? items : [fallback]
 }

@@ -24,6 +24,17 @@ export default function NewProductPage() {
     status: 'ACTIVE',
     categoryId: '',
     brandId: '',
+    condition: 'NEW',
+    conditionGrade: '',
+    warranty: '',
+    processor: '',
+    ram: '',
+    storage: '',
+    display: '',
+    camera: '',
+    battery: '',
+    includedAccessories: '',
+    colors: '',
   })
 
   // Simple slug generator
@@ -173,6 +184,57 @@ export default function NewProductPage() {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Structured Specs</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="processor">Processor</Label>
+                  <Input id="processor" value={formData.processor} onChange={(e) => setFormData({...formData, processor: e.target.value})} placeholder="Apple A17 Pro" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="ram">RAM</Label>
+                  <Input id="ram" value={formData.ram} onChange={(e) => setFormData({...formData, ram: e.target.value})} placeholder="8GB" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="storage">Storage</Label>
+                  <Input id="storage" value={formData.storage} onChange={(e) => setFormData({...formData, storage: e.target.value})} placeholder="256GB" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="display">Display</Label>
+                  <Input id="display" value={formData.display} onChange={(e) => setFormData({...formData, display: e.target.value})} placeholder="6.7-inch OLED" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="camera">Camera</Label>
+                  <Input id="camera" value={formData.camera} onChange={(e) => setFormData({...formData, camera: e.target.value})} placeholder="48MP main camera" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="battery">Battery</Label>
+                  <Input id="battery" value={formData.battery} onChange={(e) => setFormData({...formData, battery: e.target.value})} placeholder="All-day battery" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="warranty">Warranty</Label>
+                  <Input id="warranty" value={formData.warranty} onChange={(e) => setFormData({...formData, warranty: e.target.value})} placeholder="12-month warranty" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="conditionGrade">Condition Grade</Label>
+                  <Input id="conditionGrade" value={formData.conditionGrade} onChange={(e) => setFormData({...formData, conditionGrade: e.target.value})} placeholder="Brand new / Grade A" />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="includedAccessories">Included Accessories</Label>
+                <Input id="includedAccessories" value={formData.includedAccessories} onChange={(e) => setFormData({...formData, includedAccessories: e.target.value})} placeholder="Box, charging cable, warranty card" />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="colors">Colours</Label>
+                <Input id="colors" value={formData.colors} onChange={(e) => setFormData({...formData, colors: e.target.value})} placeholder="Black, Silver, Natural Titanium" />
+                <p className="text-[10px] text-muted-foreground">Separate multiple colours with commas.</p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="space-y-6">
@@ -190,6 +252,19 @@ export default function NewProductPage() {
                   <option value="ACTIVE">Active</option>
                   <option value="DRAFT">Draft</option>
                   <option value="ARCHIVED">Archived</option>
+                </select>
+              </div>
+              <div className="mt-4 grid gap-2">
+                <Label htmlFor="condition">Condition</Label>
+                <select
+                  id="condition"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={formData.condition}
+                  onChange={(e) => setFormData({...formData, condition: e.target.value})}
+                >
+                  <option value="NEW">New</option>
+                  <option value="UK_USED">UK Used</option>
+                  <option value="REFURBISHED">Refurbished</option>
                 </select>
               </div>
             </CardContent>

@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Manrope, Fraunces } from 'next/font/google'
 import { CartProvider } from '@/components/cart/cart-provider'
+import { WhatsAppCTA } from '@/components/whatsapp-cta'
 import { LoadingBar } from '@/components/loading-bar'
 import './globals.css'
 
@@ -60,6 +61,8 @@ export default function RootLayout({
       className={`${manrope.variable} ${fraunces.variable} bg-background`}
     >
       <body className="font-sans antialiased">
+        <CartProvider>{children}</CartProvider>
+        <WhatsAppCTA />
         <CartProvider>
           <LoadingBar />
           {children}

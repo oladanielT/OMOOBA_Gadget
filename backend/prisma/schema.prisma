@@ -105,6 +105,15 @@ model Product {
 
   warranty  String?
   condition String  @default("NEW") // NEW, UK_USED, etc.
+  conditionGrade      String?
+  processor           String?
+  ram                 String?
+  storage             String?
+  display             String?
+  camera              String?
+  battery             String?
+  includedAccessories String?
+  colors              String?
 
   featured    Boolean @default(false)
   newArrival  Boolean @default(false)
@@ -126,6 +135,19 @@ model Product {
   wishlistItems WishlistItem[]
   orderItems    OrderItem[]
   Review        Review[]
+  backInStockAlerts BackInStockAlert[]
+}
+
+model BackInStockAlert {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  email     String
+  status    String   @default("PENDING") // PENDING, NOTIFIED
+  createdAt DateTime @default(now())
+  notifiedAt DateTime?
+
+  @@unique([productId, email])
 }
 
 model ProductImage {
@@ -171,6 +193,7 @@ model Order {
   orderStatus   String @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
 
   deliveryAddress String
+  deliveryMethod  String @default("HOME_DELIVERY")
   trackingNumber  String?
 
   createdAt DateTime @default(now())
@@ -287,6 +310,11 @@ model RepairRequest {
 
   deviceBrand        String
   deviceModel        String
+  deviceType         String?
+  issueCategory      String?
+  serviceMode        String? // PICKUP, DROP_OFF
+  estimatedPriceMin  Decimal?
+  estimatedPriceMax  Decimal?
   problemDescription String
 
   preferredDate DateTime?
@@ -419,4 +447,19 @@ model MediaAsset {
   mimetype  String
   size      Int
   createdAt DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// STORE SETTINGS
+// -----------------------------------------------------------------------------
+model StoreSettings {
+  id              String   @id @default("global")
+  address         String?
+  phone           String?
+  email           String?
+  workingHours    String?
+  mapIframeUrl    String?
+  visitUsBgImage  String?
+  
+  updatedAt       DateTime @updatedAt
 }

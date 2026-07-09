@@ -145,6 +145,7 @@ export default function RepairsPage() {
                   <th className="h-10 px-4 font-medium">Ticket</th>
                   <th className="h-10 px-4 font-medium">Customer</th>
                   <th className="h-10 px-4 font-medium">Device</th>
+                  <th className="h-10 px-4 font-medium">Booking</th>
                   <th className="h-10 px-4 font-medium">Problem</th>
                   <th className="h-10 px-4 font-medium">Status</th>
                   <th className="h-10 px-4 font-medium">Est. Cost</th>
@@ -153,9 +154,9 @@ export default function RepairsPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">Loading repairs...</td></tr>
+                  <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">Loading repairs...</td></tr>
                 ) : repairs.length === 0 ? (
-                  <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">No repair tickets found.</td></tr>
+                  <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">No repair tickets found.</td></tr>
                 ) : repairs.map(repair => (
                   <tr key={repair.id} className="border-b transition-colors hover:bg-muted/50">
                     <td className="p-4 font-bold">#{repair.ticketNumber}</td>
@@ -164,7 +165,14 @@ export default function RepairsPage() {
                       <p className="text-xs text-muted-foreground">{repair.customer?.email}</p>
                     </td>
                     <td className="p-4 font-medium">
+                      {repair.deviceType && <p className="text-xs text-muted-foreground">{repair.deviceType}</p>}
                       {repair.deviceBrand} {repair.deviceModel}
+                    </td>
+                    <td className="p-4 text-xs text-muted-foreground">
+                      <p>{repair.issueCategory || '-'}</p>
+                      <p>{repair.serviceMode === 'PICKUP' ? 'Pickup' : 'Drop-off'}</p>
+                      {repair.preferredDate && <p>{new Date(repair.preferredDate).toLocaleDateString()} {repair.preferredTime}</p>}
+                      {repair.images?.length > 0 && <p>{repair.images.length} photo(s)</p>}
                     </td>
                     <td className="p-4 text-muted-foreground max-w-[200px] truncate" title={repair.problemDescription}>
                       {repair.problemDescription}
