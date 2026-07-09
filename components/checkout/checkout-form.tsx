@@ -8,10 +8,12 @@ import * as z from 'zod'
 import { CheckCircle2, CreditCard, ShieldCheck } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { formatNaira } from '@/lib/products'
+import { createOrder } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
+import Script from 'next/script'
 
 const checkoutSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
@@ -51,24 +53,54 @@ export function CheckoutForm() {
   async function onSubmit(data: CheckoutValues) {
     setIsProcessing(true)
     
-    // In a real app, this is where we would call our backend API to create an order
-    // and initialize Paystack. 
-    // Since Paystack requires a popup or redirect, we simulate a successful transaction here.
-    
     try {
-      // Simulate network request
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const token = localStorage.getItem('token')
+      if (!token) {
+        alert('Please log in to complete your checkout')
+        router.push('/login')
+        return
+      }
+
+      // Create an order in the database
+      const orderPayload = {
+        deliveryAddress: `${data.address}, ${data.city}, ${data.state}`,
+        items: detailed.map(({ item, product }) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: product.price
+        }))
+      }
+
+      const orderResponse = await createOrder(orderPayload)
+
+      if (!orderResponse.success) {
+        throw new Error(orderResponse.message || 'Failed to create order')
+      }
+
+      // Initialize Paystack Checkout
+      const paystack = new (window as any).PaystackPop()
+      paystack.newTransaction({
+        key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || 'pk_test_placeholder',
+        email: data.email,
+        amount: total * 100, // Amount is in kobo
+        ref: orderResponse.data.orderNumber,
+        onSuccess: (transaction: any) => {
+          // Here you would typically verify the transaction on the backend
+          clear()
+          setIsSuccess(true)
+          setTimeout(() => {
+            router.push('/dashboard')
+          }, 3000)
+        },
+        onCancel: () => {
+          console.log('Payment cancelled')
+          setIsProcessing(false)
+        }
+      })
       
-      // Clear cart and show success state
-      clear()
-      setIsSuccess(true)
-      
-      // Redirect to home after 3 seconds
-      setTimeout(() => {
-        router.push('/')
-      }, 3000)
-    } catch (error) {
-      console.error('Payment failed', error)
+    } catch (error: any) {
+      console.error('Checkout failed', error)
+      alert(error.response?.data?.message || error.message || 'Checkout failed')
       setIsProcessing(false)
     }
   }
@@ -102,6 +134,7 @@ export function CheckoutForm() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 lg:px-8">
+      <Script src="https://js.paystack.co/v2/inline.js" strategy="lazyOnload" />
       <h1 className="font-serif text-3xl font-semibold tracking-tight">Secure Checkout</h1>
       
       <div className="mt-10 grid gap-12 lg:grid-cols-12">

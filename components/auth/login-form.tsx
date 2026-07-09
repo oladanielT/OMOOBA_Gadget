@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
+import { loginUser } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -29,12 +31,31 @@ export function LoginForm() {
 
   async function onSubmit(data: LoginValues) {
     try {
-      // For now, bypass actual backend to simulate login and show dashboard
-      if (data.email && data.password) {
+      setError(null)
+      const result = await loginUser(data)
+      if (result.success && result.data.token) {
+        // Store the token in localStorage
+        localStorage.setItem('token', result.data.token)
+        localStorage.setItem('user', JSON.stringify(result.data.user))
         router.push('/dashboard')
+      } else {
+        setError(result.message || 'Failed to login')
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to login')
+      setError(err.response?.data?.message || err.message || 'Failed to login')
+    }
+  }
+
+  const handleGoogleLogin = async () => {
+    try {
+      await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`
+        }
+      })
+    } catch (err: any) {
+      setError('Failed to initialize Google login')
     }
   }
 
@@ -98,7 +119,7 @@ export function LoginForm() {
           </div>
         </div>
 
-        <Button variant="outline" type="button" disabled={form.formState.isSubmitting}>
+        <Button variant="outline" type="button" disabled={form.formState.isSubmitting} onClick={handleGoogleLogin}>
           <Icons.google className="mr-2 size-4" />
           Google
         </Button>

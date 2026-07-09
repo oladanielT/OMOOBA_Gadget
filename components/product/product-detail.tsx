@@ -16,6 +16,7 @@ import {
 import { useCart } from '@/components/cart/cart-provider'
 import { formatNaira, type Product } from '@/lib/products'
 import { ProductCard } from '@/components/product-card'
+import { ProductReviews } from '@/components/product/product-reviews'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -244,6 +245,9 @@ export function ProductDetail({
           </div>
         </div>
       </div>
+
+      {/* Reviews */}
+      <ProductReviews productId={product.id} />
 
       {/* Related */}
       {related.length > 0 && (

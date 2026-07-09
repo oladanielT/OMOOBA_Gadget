@@ -42,7 +42,8 @@ export class ProductService {
         include: {
           brand: true,
           category: true,
-          images: true
+          images: true,
+          reviews: true
         }
       }),
       prisma.product.count({ where })
@@ -66,7 +67,8 @@ export class ProductService {
         brand: true,
         category: true,
         images: true,
-        inventory: true
+        inventory: true,
+        reviews: true
       }
     })
 
@@ -84,7 +86,8 @@ export class ProductService {
         brand: true,
         category: true,
         images: true,
-        inventory: true
+        inventory: true,
+        reviews: true
       }
     })
 
@@ -133,6 +136,26 @@ export class ProductService {
   static async deleteProduct(id: string) {
     return prisma.product.delete({
       where: { id }
+    })
+  }
+
+  static async getProductReviews(productId: string) {
+    return prisma.productReview.findMany({
+      where: { productId },
+      include: { customer: { select: { firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' }
+    })
+  }
+
+  static async submitReview(productId: string, customerId: string, data: any) {
+    return prisma.productReview.create({
+      data: {
+        productId,
+        customerId,
+        rating: data.rating,
+        comment: data.comment,
+        title: data.title
+      }
     })
   }
 }

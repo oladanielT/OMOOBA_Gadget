@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Product } from '@/lib/products'
-import { getProductById } from '@/lib/api'
+import { getProductById, syncCart, getCart } from '@/lib/api'
 
 export type CartItem = {
   productId: string
@@ -40,19 +40,42 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) setItems(JSON.parse(raw))
-    } catch {
-      // ignore
+    async function initCart() {
+      try {
+        const token = localStorage.getItem('token')
+        if (token) {
+          // Logged in user: load from backend
+          const response = await getCart()
+          if (response.success && response.data.items) {
+            setItems(response.data.items.map((i: any) => ({
+              productId: i.productId,
+              quantity: i.quantity,
+              color: 'Standard' // or whatever attribute
+            })))
+          }
+        } else {
+          const raw = localStorage.getItem(STORAGE_KEY)
+          if (raw) setItems(JSON.parse(raw))
+        }
+      } catch {
+        // fallback
+        const raw = localStorage.getItem(STORAGE_KEY)
+        if (raw) setItems(JSON.parse(raw))
+      }
+      setHydrated(true)
     }
-    setHydrated(true)
+    initCart()
   }, [])
 
   useEffect(() => {
     if (!hydrated) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+      const token = localStorage.getItem('token')
+      if (token) {
+        // Sync with backend without blocking UI
+        syncCart(items).catch(console.error)
+      }
     } catch {
       // ignore
     }

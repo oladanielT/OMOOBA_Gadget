@@ -137,4 +137,25 @@ export class ProductController {
       })
     }
   }
+
+  static async getReviews(req: Request, res: Response) {
+    try {
+      const id = req.params.id as string
+      const result = await ProductService.getProductReviews(id)
+      res.status(200).json({ success: true, data: result })
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message })
+    }
+  }
+
+  static async submitReview(req: any, res: Response) {
+    try {
+      const id = req.params.id as string
+      const customerId = req.user.id
+      const result = await ProductService.submitReview(id, customerId, req.body)
+      res.status(201).json({ success: true, message: 'Review submitted', data: result })
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message })
+    }
+  }
 }
