@@ -3,16 +3,39 @@ import prisma from '../database/prisma'
 export class OrderService {
   static async createOrder(customerId: string, data: any) {
     const { items, deliveryAddress } = data
-    
-    // In a real application, you'd calculate this based on database prices 
-    // to prevent tampering, but we'll use the request data for simplicity here.
+
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new Error('Order must contain at least one item')
+    }
+
     let subtotal = 0
+    const pricedItems: Array<{
+      productId: string
+      quantity: number
+      unitPrice: number
+      subtotal: number
+    }> = []
     
     for (const item of items) {
-      const product = await prisma.product.findUnique({ where: { id: item.productId } })
+      const product = await prisma.product.findUnique({
+        where: { id: item.productId },
+        include: { inventory: true }
+      })
       if (!product) throw new Error(`Product ${item.productId} not found`)
-      
-      subtotal += Number(product.price) * item.quantity
+      if (product.status !== 'ACTIVE') throw new Error(`${product.name} is not available`)
+      if (product.inventory && product.inventory.quantity < item.quantity) {
+        throw new Error(`${product.name} has only ${product.inventory.quantity} item(s) in stock`)
+      }
+
+      const unitPrice = Number(product.discountPrice || product.price)
+      const quantity = Number(item.quantity)
+      subtotal += unitPrice * quantity
+      pricedItems.push({
+        productId: item.productId,
+        quantity,
+        unitPrice,
+        subtotal: unitPrice * quantity
+      })
     }
     
     const deliveryFee = 2500 // Flat rate for example
@@ -33,7 +56,7 @@ export class OrderService {
           total,
           deliveryAddress,
           items: {
-            create: items.map((item: any) => ({
+            create: pricedItems.map((item: any) => ({
               productId: item.productId,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
@@ -44,8 +67,18 @@ export class OrderService {
         include: { items: true }
       })
 
+      await tx.payment.create({
+        data: {
+          orderId: newOrder.id,
+          customerId,
+          reference: orderNumber,
+          amount: total,
+          status: 'PENDING'
+        }
+      })
+
       // Update inventory (simplified)
-      for (const item of items) {
+      for (const item of pricedItems) {
         await tx.inventory.update({
           where: { productId: item.productId },
           data: { quantity: { decrement: item.quantity } }
@@ -56,6 +89,56 @@ export class OrderService {
     })
 
     return order
+  }
+
+  static async verifyPayment(customerId: string, reference: string) {
+    const order = await prisma.order.findFirst({
+      where: { orderNumber: reference, customerId },
+      include: { payments: true }
+    })
+
+    if (!order) throw new Error('Order not found')
+
+    let verified = false
+    const secretKey = process.env.PAYSTACK_SECRET_KEY
+
+    if (secretKey) {
+      const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+        headers: { Authorization: `Bearer ${secretKey}` }
+      })
+      const payload: any = await response.json()
+      verified = Boolean(payload.status && payload.data?.status === 'success')
+    } else {
+      // Development fallback so local/Supabase wiring can be tested without a live Paystack key.
+      verified = true
+    }
+
+    if (!verified) throw new Error('Payment could not be verified')
+
+    return prisma.$transaction(async (tx) => {
+      const paidOrder = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          paymentStatus: 'PAID',
+          orderStatus: 'PROCESSING'
+        }
+      })
+
+      await tx.payment.updateMany({
+        where: { orderId: order.id, reference },
+        data: {
+          status: 'SUCCESS',
+          verified: true,
+          paidAt: new Date()
+        }
+      })
+
+      await tx.cartItem.deleteMany({
+        where: { cart: { customerId } }
+      })
+
+      return paidOrder
+    })
   }
 
   static async getOrderHistory(customerId: string) {

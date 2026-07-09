@@ -42,4 +42,24 @@ export class OrderController {
       })
     }
   }
+
+  static async verifyPayment(req: AuthRequest, res: Response) {
+    try {
+      const customerId = req.user!.id
+      const result = await OrderService.verifyPayment(customerId, req.body.reference)
+      res.status(200).json({
+        success: true,
+        message: 'Payment verified',
+        data: result,
+        meta: {}
+      })
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        message: error.message,
+        data: null,
+        meta: {}
+      })
+    }
+  }
 }

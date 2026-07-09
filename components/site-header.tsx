@@ -1,19 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { Menu, ShoppingBag, User, X } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { CartDrawer } from '@/components/cart/cart-drawer'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { getCategories } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { SearchDialog } from '@/components/search-dialog'
 
 const SECONDARY_LINKS = [
-  { label: 'Repairs', href: '/shop' },
-  { label: 'Trade-In', href: '/shop' },
-  { label: 'Student Deals', href: '/shop' },
+  { label: 'Repairs', href: '/repairs' },
+  { label: 'Trade-In', href: '/trade-in' },
+  { label: 'Student Deals', href: '/shop?studentDeal=true' },
 ]
 
 export function SiteHeader() {
@@ -21,10 +20,9 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [categories, setCategories] = useState<any[]>([])
 
-  // Fetch categories on mount
-  useState(() => {
+  useEffect(() => {
     getCategories().then(setCategories)
-  })
+  }, [])
 
   const navLinks = [
     { label: 'Shop All', href: '/shop' },
@@ -76,7 +74,6 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1">
           <SearchDialog />
-          <ThemeToggle />
           <Button
             variant="ghost"
             size="icon"

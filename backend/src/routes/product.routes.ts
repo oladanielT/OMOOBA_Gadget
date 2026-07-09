@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { ProductController } from '../controllers/product.controller'
-import { authenticate } from '../middlewares/auth.middleware'
+import { authenticate, authorize } from '../middlewares/auth.middleware'
 
 const router = Router()
 
@@ -14,8 +14,8 @@ router.get('/id/:id', ProductController.getById)
 router.get('/:id/reviews', ProductController.getReviews)
 router.post('/:id/reviews', authenticate, ProductController.submitReview)
 
-router.post('/', authenticate, ProductController.create)
-router.put('/:id', authenticate, ProductController.update)
-router.delete('/:id', authenticate, ProductController.delete)
+router.post('/', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.create)
+router.put('/:id', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.update)
+router.delete('/:id', authenticate, authorize(['ADMIN', 'SUPER_ADMIN']), ProductController.delete)
 
 export default router

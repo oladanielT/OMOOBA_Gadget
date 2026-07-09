@@ -110,7 +110,7 @@ export const getOrders = async (req: Request, res: Response) => {
 export const getOrderById = async (req: Request, res: Response) => {
   try {
     const order = await prisma.order.findUnique({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       include: { 
         customer: true,
         items: {
@@ -129,7 +129,7 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
   try {
     const { status, paymentStatus } = req.body
     const order = await prisma.order.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { 
         orderStatus: status,
         ...(paymentStatus && { paymentStatus })
@@ -166,7 +166,7 @@ export const updateCategory = async (req: Request, res: Response) => {
   try {
     const { name, slug, status } = req.body
     const category = await prisma.category.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { name, slug, status }
     })
     res.json(category)
@@ -177,7 +177,7 @@ export const updateCategory = async (req: Request, res: Response) => {
 
 export const deleteCategory = async (req: Request, res: Response) => {
   try {
-    await prisma.category.delete({ where: { id: req.params.id } })
+    await prisma.category.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete category' })
@@ -209,7 +209,7 @@ export const updateBrand = async (req: Request, res: Response) => {
   try {
     const { name, slug, status } = req.body
     const brand = await prisma.brand.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { name, slug, status }
     })
     res.json(brand)
@@ -220,7 +220,7 @@ export const updateBrand = async (req: Request, res: Response) => {
 
 export const deleteBrand = async (req: Request, res: Response) => {
   try {
-    await prisma.brand.delete({ where: { id: req.params.id } })
+    await prisma.brand.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete brand' })
@@ -240,9 +240,9 @@ export const getBanners = async (req: Request, res: Response) => {
 
 export const createBanner = async (req: Request, res: Response) => {
   try {
-    const { title, subtitle, imageUrl, ctaText, ctaLink, position, status } = req.body
+    const { title, subtitle, imageUrl, ctaText, ctaLink, priority, status } = req.body
     const banner = await prisma.banner.create({ 
-      data: { title, subtitle, imageUrl, ctaText, ctaLink, position, status } 
+      data: { title, subtitle, imageUrl, ctaText, ctaLink, priority, status } 
     })
     res.json(banner)
   } catch (error) {
@@ -252,10 +252,10 @@ export const createBanner = async (req: Request, res: Response) => {
 
 export const updateBanner = async (req: Request, res: Response) => {
   try {
-    const { title, subtitle, imageUrl, ctaText, ctaLink, position, status } = req.body
+    const { title, subtitle, imageUrl, ctaText, ctaLink, priority, status } = req.body
     const banner = await prisma.banner.update({
-      where: { id: req.params.id },
-      data: { title, subtitle, imageUrl, ctaText, ctaLink, position, status }
+      where: { id: String(req.params.id) },
+      data: { title, subtitle, imageUrl, ctaText, ctaLink, priority, status }
     })
     res.json(banner)
   } catch (error) {
@@ -265,7 +265,7 @@ export const updateBanner = async (req: Request, res: Response) => {
 
 export const deleteBanner = async (req: Request, res: Response) => {
   try {
-    await prisma.banner.delete({ where: { id: req.params.id } })
+    await prisma.banner.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete banner' })
@@ -305,7 +305,7 @@ export const createCoupon = async (req: Request, res: Response) => {
 
 export const deleteCoupon = async (req: Request, res: Response) => {
   try {
-    await prisma.coupon.delete({ where: { id: req.params.id } })
+    await prisma.coupon.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete coupon' })
@@ -331,7 +331,7 @@ export const updateReviewStatus = async (req: Request, res: Response) => {
   try {
     const { status } = req.body
     const review = await prisma.review.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { status }
     })
     res.json({ data: review })
@@ -342,7 +342,7 @@ export const updateReviewStatus = async (req: Request, res: Response) => {
 
 export const deleteReview = async (req: Request, res: Response) => {
   try {
-    await prisma.review.delete({ where: { id: req.params.id } })
+    await prisma.review.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete review' })
@@ -381,7 +381,7 @@ export const uploadMedia = async (req: Request, res: Response) => {
 
 export const deleteMedia = async (req: Request, res: Response) => {
   try {
-    await prisma.mediaAsset.delete({ where: { id: req.params.id } })
+    await prisma.mediaAsset.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete media' })
@@ -404,7 +404,7 @@ export const updateRepair = async (req: Request, res: Response) => {
   try {
     const { status, estimatedCost, assignedTechnician } = req.body
     const repair = await prisma.repairRequest.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { status, estimatedCost, assignedTechnician }
     })
     res.json({ data: repair })
@@ -416,7 +416,7 @@ export const updateRepair = async (req: Request, res: Response) => {
 export const getTradeIns = async (req: Request, res: Response) => {
   try {
     const tradeIns = await prisma.tradeInRequest.findMany({
-      include: { User: { select: { firstName: true, lastName: true, email: true, phone: true } } },
+      include: { customer: { select: { firstName: true, lastName: true, email: true, phone: true } } },
       orderBy: { submittedAt: 'desc' }
     })
     res.json({ data: tradeIns })
@@ -429,7 +429,7 @@ export const updateTradeIn = async (req: Request, res: Response) => {
   try {
     const { status, estimatedValue } = req.body
     const tradeIn = await prisma.tradeInRequest.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { status, estimatedValue }
     })
     res.json({ data: tradeIn })
@@ -519,7 +519,7 @@ export const updateUserRole = async (req: Request, res: Response) => {
   try {
     const { role } = req.body
     const user = await prisma.user.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { role }
     })
     res.json({ success: true, role: user.role })
@@ -532,7 +532,7 @@ export const updateUserStatus = async (req: Request, res: Response) => {
   try {
     const { status } = req.body
     const user = await prisma.user.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { status }
     })
     res.json({ success: true, status: user.status })
@@ -543,7 +543,7 @@ export const updateUserStatus = async (req: Request, res: Response) => {
 
 export const deleteUser = async (req: Request, res: Response) => {
   try {
-    await prisma.user.delete({ where: { id: req.params.id } })
+    await prisma.user.delete({ where: { id: String(req.params.id) } })
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete user' })

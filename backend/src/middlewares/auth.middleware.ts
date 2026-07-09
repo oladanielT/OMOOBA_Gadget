@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
-import { RoleType } from '@prisma/client'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-for-dev'
+type RoleType = 'CUSTOMER' | 'ADMIN' | 'SUPER_ADMIN' | string
 
 export interface AuthRequest extends Request {
   user?: {

@@ -1,8 +1,9 @@
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import '@/lib/api'
 import { 
   LayoutDashboard, ShoppingCart, Users, Package, Wrench, 
   RefreshCw, Tag, Image as ImageIcon, BarChart3, Settings, 
@@ -114,6 +115,31 @@ export function AdminSidebar() {
 }
 
 export function AdminHeader() {
+  const router = useRouter()
+  const [adminName, setAdminName] = useState('Admin User')
+  const [adminRole, setAdminRole] = useState('Admin')
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user')
+    const token = localStorage.getItem('token')
+    if (!token || !userStr) {
+      router.push('/login')
+      return
+    }
+
+    try {
+      const user = JSON.parse(userStr)
+      if (!['ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+        router.push('/dashboard')
+        return
+      }
+      setAdminName(`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email)
+      setAdminRole(user.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin')
+    } catch {
+      router.push('/login')
+    }
+  }, [router])
+
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b bg-background px-6">
       <div className="flex flex-1 items-center gap-4">
@@ -126,8 +152,8 @@ export function AdminHeader() {
         <div className="flex items-center gap-2">
           <div className="size-8 rounded-full bg-primary/20" />
           <div className="hidden flex-col sm:flex">
-            <span className="text-sm font-medium leading-none">Admin User</span>
-            <span className="text-xs text-muted-foreground">Super Admin</span>
+            <span className="text-sm font-medium leading-none">{adminName}</span>
+            <span className="text-xs text-muted-foreground">{adminRole}</span>
           </div>
         </div>
       </div>

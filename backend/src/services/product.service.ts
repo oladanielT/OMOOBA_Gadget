@@ -10,7 +10,7 @@ export class ProductService {
   }
 
   static async getAllProducts(query: any) {
-    const { page = 1, limit = 10, category, brand, search } = query
+    const { page = 1, limit = 50, category, brand, search, studentDeal } = query
     
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
@@ -25,6 +25,10 @@ export class ProductService {
 
     if (brand) {
       where.brand = { slug: brand }
+    }
+
+    if (studentDeal === 'true' || studentDeal === true) {
+      where.studentDeal = true
     }
 
     if (search) {
@@ -99,20 +103,41 @@ export class ProductService {
   }
 
   static async createProduct(data: any) {
-    return prisma.product.create({
+    const product = await prisma.product.create({
       data: {
         name: data.name,
         slug: data.slug,
-        description: data.description,
-        price: data.price,
-        compareAtPrice: data.compareAtPrice,
+        description: data.description || '',
+        price: Number(data.price),
+        costPrice: data.compareAtPrice ? Number(data.compareAtPrice) : data.costPrice ? Number(data.costPrice) : undefined,
+        discountPrice: data.discountPrice ? Number(data.discountPrice) : undefined,
         sku: data.sku,
-        barcode: data.barcode,
-        status: data.status,
-        ...(data.categoryId && { category: { connect: { id: data.categoryId } } }),
-        ...(data.brandId && { brand: { connect: { id: data.brandId } } }),
-      }
+        status: data.status || 'ACTIVE',
+        condition: data.condition || 'NEW',
+        warranty: data.warranty,
+        featured: Boolean(data.featured),
+        newArrival: Boolean(data.newArrival),
+        studentDeal: Boolean(data.studentDeal),
+        flashSale: Boolean(data.flashSale),
+        seoTitle: data.seoTitle,
+        seoDescription: data.seoDescription,
+        category: { connect: { id: data.categoryId } },
+        brand: { connect: { id: data.brandId } },
+        inventory: {
+          create: {
+            quantity: Number(data.quantity || 0),
+            minimumStock: Number(data.minimumStock || 5),
+            warehouseLocation: data.warehouseLocation || 'Main Store'
+          }
+        },
+        images: data.imageUrl ? {
+          create: [{ imageUrl: data.imageUrl, thumbnail: true, displayOrder: 1, altText: data.name }]
+        } : undefined
+      },
+      include: { brand: true, category: true, images: true, inventory: true }
     })
+
+    return product
   }
 
   static async updateProduct(id: string, data: any) {
@@ -122,14 +147,41 @@ export class ProductService {
         name: data.name,
         slug: data.slug,
         description: data.description,
-        price: data.price,
-        compareAtPrice: data.compareAtPrice,
+        price: data.price !== undefined ? Number(data.price) : undefined,
+        costPrice: data.compareAtPrice ? Number(data.compareAtPrice) : data.costPrice ? Number(data.costPrice) : undefined,
+        discountPrice: data.discountPrice ? Number(data.discountPrice) : undefined,
         sku: data.sku,
-        barcode: data.barcode,
         status: data.status,
+        condition: data.condition,
+        warranty: data.warranty,
+        featured: data.featured,
+        newArrival: data.newArrival,
+        studentDeal: data.studentDeal,
+        flashSale: data.flashSale,
+        seoTitle: data.seoTitle,
+        seoDescription: data.seoDescription,
         ...(data.categoryId && { categoryId: data.categoryId }),
         ...(data.brandId && { brandId: data.brandId }),
-      }
+        ...(data.quantity !== undefined || data.minimumStock !== undefined || data.warehouseLocation !== undefined
+          ? {
+              inventory: {
+                upsert: {
+                  create: {
+                    quantity: Number(data.quantity || 0),
+                    minimumStock: Number(data.minimumStock || 5),
+                    warehouseLocation: data.warehouseLocation
+                  },
+                  update: {
+                    quantity: data.quantity !== undefined ? Number(data.quantity) : undefined,
+                    minimumStock: data.minimumStock !== undefined ? Number(data.minimumStock) : undefined,
+                    warehouseLocation: data.warehouseLocation
+                  }
+                }
+              }
+            }
+          : {})
+      },
+      include: { brand: true, category: true, images: true, inventory: true }
     })
   }
 

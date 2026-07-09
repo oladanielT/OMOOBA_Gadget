@@ -47,7 +47,7 @@ export default function HomepageBuilderPage() {
 
   const handleAddBanner = async () => {
     try {
-      const newBanner = { title: 'New Banner', imageUrl: '', status: 'DRAFT', position: 'HERO' }
+      const newBanner = { title: 'New Banner', imageUrl: '', status: 'DRAFT', priority: banners.length + 1 }
       await axios.post('http://localhost:5000/api/admin/banners', newBanner)
       fetchBanners()
     } catch (error) {

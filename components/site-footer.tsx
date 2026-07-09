@@ -1,6 +1,11 @@
 import Link from 'next/link'
 import { getCategories } from '@/lib/api'
 
+type FooterLink = {
+  label: string
+  href: string
+}
+
 export async function SiteFooter() {
   const categories = await getCategories()
   
@@ -15,10 +20,10 @@ export async function SiteFooter() {
     {
       title: 'Services',
       links: [
-        { label: 'Repairs', href: '/shop' },
-        { label: 'Trade-In', href: '/shop' },
-        { label: 'Student Deals', href: '/shop' },
-        { label: 'Track Order', href: '/shop' },
+        { label: 'Repairs', href: '/repairs' },
+        { label: 'Trade-In', href: '/trade-in' },
+        { label: 'Student Deals', href: '/shop?studentDeal=true' },
+        { label: 'Track Order', href: '/dashboard/orders' },
       ],
     },
     {
@@ -62,7 +67,7 @@ export async function SiteFooter() {
             <div key={col.title}>
               <h3 className="text-sm font-semibold">{col.title}</h3>
               <ul className="mt-4 flex flex-col gap-3">
-                {col.links.map((link) => (
+                {col.links.map((link: FooterLink) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}

@@ -5,10 +5,12 @@ import { getWishlist } from '@/lib/api'
 import { formatNaira } from '@/lib/products'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useCart } from '@/components/cart/cart-provider'
 
 export default function WishlistPage() {
   const [wishlist, setWishlist] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const { addItem } = useCart()
 
   useEffect(() => {
     async function fetchWishlist() {
@@ -53,10 +55,7 @@ export default function WishlistPage() {
                   <div className="mt-2 flex items-center gap-2">
                     <span className="font-semibold">{formatNaira(Number(item.product.price))}</span>
                   </div>
-                  <Button variant="outline" className="mt-4 relative z-20 w-full" onClick={() => {
-                    // Logic to add to cart
-                    alert('Item added to cart')
-                  }}>
+                  <Button variant="outline" className="mt-4 relative z-20 w-full" onClick={() => addItem(item.product.id, 'Standard')}>
                     Move to Cart
                   </Button>
                 </div>

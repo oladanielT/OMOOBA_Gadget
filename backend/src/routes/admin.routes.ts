@@ -2,6 +2,7 @@ import { Router } from 'express'
 import * as AdminController from '../controllers/admin.controller'
 import multer from 'multer'
 import path from 'path'
+import { authenticate, authorize } from '../middlewares/auth.middleware'
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -15,9 +16,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage })
 
-// Note: In production, you would add an admin authentication middleware here
-
 const router = Router()
+
+router.use(authenticate, authorize(['ADMIN', 'SUPER_ADMIN']))
 
 router.get('/dashboard', AdminController.getDashboardKPIs)
 router.get('/customers', AdminController.getCustomers)

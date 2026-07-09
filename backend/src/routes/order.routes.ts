@@ -8,6 +8,7 @@ const router = Router()
 router.use(authenticate)
 
 router.post('/', OrderController.create)
+router.post('/verify-payment', OrderController.verifyPayment)
 router.get('/history', OrderController.getHistory)
 
 export default router

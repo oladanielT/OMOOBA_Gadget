@@ -4,8 +4,13 @@ import { SiteFooter } from '@/components/site-footer'
 import { ShopBrowser } from '@/components/shop/shop-browser'
 import { getProducts, getCategories, getBrands } from '@/lib/api'
 
-export default async function ShopPage() {
-  const products = await getProducts()
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ category?: string; brand?: string; search?: string; studentDeal?: string }>
+}) {
+  const params = await searchParams
+  const products = await getProducts(params)
   const categories = await getCategories()
   const brands = await getBrands()
 

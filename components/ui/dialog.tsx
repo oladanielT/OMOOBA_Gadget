@@ -11,8 +11,28 @@ function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+function DialogTrigger({
+  asChild = false,
+  children,
+  render: renderProp,
+  ...props
+}: DialogPrimitive.Trigger.Props & {
+  asChild?: boolean
+}) {
+  const render =
+    asChild && React.isValidElement(children)
+      ? (children as React.ReactElement)
+      : renderProp
+
+  return (
+    <DialogPrimitive.Trigger
+      data-slot="dialog-trigger"
+      {...props}
+      render={render}
+    >
+      {asChild && React.isValidElement(children) ? undefined : children}
+    </DialogPrimitive.Trigger>
+  )
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {

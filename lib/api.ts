@@ -2,10 +2,35 @@ import axios from 'axios'
 import type { Product } from './products'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+export const ASSET_URL = API_URL.replace(/\/api$/, '')
 
-export async function getProducts(params?: { category?: string, brand?: string, search?: string }): Promise<Product[]> {
+axios.interceptors.request.use((config) => {
+  if (typeof config.url === 'string' && config.url.startsWith('http://localhost:5000/api')) {
+    config.url = `${API_URL}${config.url.slice('http://localhost:5000/api'.length)}`
+  }
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+export const api = axios.create({
+  baseURL: API_URL,
+})
+
+api.interceptors.request.use((config) => {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+export async function getProducts(params?: { category?: string, brand?: string, search?: string, studentDeal?: string | boolean }): Promise<Product[]> {
   try {
-    const { data } = await axios.get(`${API_URL}/products`, { params })
+    const { data } = await api.get('/products', { params })
     return data.data.map(mapProduct)
   } catch (error) {
     console.error('Failed to fetch products:', error)
@@ -14,12 +39,12 @@ export async function getProducts(params?: { category?: string, brand?: string, 
 }
 
 export async function loginUser(credentials: any) {
-  const { data } = await axios.post(`${API_URL}/auth/login`, credentials)
+  const { data } = await api.post('/auth/login', credentials)
   return data
 }
 
 export async function registerUser(userData: any) {
-  const { data } = await axios.post(`${API_URL}/auth/register`, userData)
+  const { data } = await api.post('/auth/register', userData)
   return data
 }
 
@@ -29,38 +54,73 @@ const getAuthHeaders = () => {
 }
 
 export async function syncCart(items: any[]) {
-  const { data } = await axios.post(`${API_URL}/cart/sync`, { items }, { headers: getAuthHeaders() })
+  const { data } = await api.post('/cart/sync', { items }, { headers: getAuthHeaders() })
   return data
 }
 
 export async function getCart() {
-  const { data } = await axios.get(`${API_URL}/cart`, { headers: getAuthHeaders() })
+  const { data } = await api.get('/cart', { headers: getAuthHeaders() })
   return data
 }
 
 export async function createOrder(orderData: any) {
-  const { data } = await axios.post(`${API_URL}/orders`, orderData, { headers: getAuthHeaders() })
+  const { data } = await api.post('/orders', orderData, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function verifyPayment(reference: string) {
+  const { data } = await api.post('/orders/verify-payment', { reference }, { headers: getAuthHeaders() })
   return data
 }
 
 export async function getDashboardData() {
-  const { data } = await axios.get(`${API_URL}/user/dashboard`, { headers: getAuthHeaders() })
+  const { data } = await api.get('/user/dashboard', { headers: getAuthHeaders() })
   return data
 }
 
 export async function getOrders() {
-  const { data } = await axios.get(`${API_URL}/user/orders`, { headers: getAuthHeaders() })
+  const { data } = await api.get('/user/orders', { headers: getAuthHeaders() })
   return data
 }
 
 export async function getWishlist() {
-  const { data } = await axios.get(`${API_URL}/user/wishlist`, { headers: getAuthHeaders() })
+  const { data } = await api.get('/user/wishlist', { headers: getAuthHeaders() })
+  return data
+}
+
+export async function addWishlistItem(productId: string) {
+  const { data } = await api.post('/user/wishlist', { productId }, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function removeWishlistItem(productId: string) {
+  const { data } = await api.delete(`/user/wishlist/${productId}`, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function getRepairs() {
+  const { data } = await api.get('/user/repairs', { headers: getAuthHeaders() })
+  return data
+}
+
+export async function createRepair(payload: any) {
+  const { data } = await api.post('/user/repairs', payload, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function getTradeIns() {
+  const { data } = await api.get('/user/trade-ins', { headers: getAuthHeaders() })
+  return data
+}
+
+export async function createTradeIn(payload: any) {
+  const { data } = await api.post('/user/trade-ins', payload, { headers: getAuthHeaders() })
   return data
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
   try {
-    const { data } = await axios.get(`${API_URL}/products/${slug}`)
+    const { data } = await api.get(`/products/${slug}`)
     return mapProduct(data.data)
   } catch (error) {
     console.error(`Failed to fetch product ${slug}:`, error)
@@ -70,7 +130,7 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
 
 export async function getProductReviews(productId: string) {
   try {
-    const { data } = await axios.get(`${API_URL}/products/${productId}/reviews`)
+    const { data } = await api.get(`/products/${productId}/reviews`)
     return data.data
   } catch (error) {
     return []
@@ -78,7 +138,7 @@ export async function getProductReviews(productId: string) {
 }
 
 export async function submitProductReview(productId: string, payload: any) {
-  const { data } = await axios.post(`${API_URL}/products/${productId}/reviews`, payload, {
+  const { data } = await api.post(`/products/${productId}/reviews`, payload, {
     headers: getAuthHeaders()
   })
   return data
@@ -86,7 +146,7 @@ export async function submitProductReview(productId: string, payload: any) {
 
 export async function getCategories() {
   try {
-    const { data } = await axios.get(`${API_URL}/products/categories`)
+    const { data } = await api.get('/products/categories')
     return data.data.map((c: any) => ({ id: c.slug, label: c.name, blurb: c.description }))
   } catch (error) {
     console.error('Failed to fetch categories:', error)
@@ -96,7 +156,7 @@ export async function getCategories() {
 
 export async function getBrands() {
   try {
-    const { data } = await axios.get(`${API_URL}/products/brands`)
+    const { data } = await api.get('/products/brands')
     return data.data.map((b: any) => b.name)
   } catch (error) {
     console.error('Failed to fetch brands:', error)
@@ -106,12 +166,35 @@ export async function getBrands() {
 
 export async function getProductById(id: string): Promise<Product | undefined> {
   try {
-    const { data } = await axios.get(`${API_URL}/products/id/${id}`)
+    const { data } = await api.get(`/products/id/${id}`)
     return mapProduct(data.data)
   } catch (error) {
     console.error(`Failed to fetch product ${id}:`, error)
     return undefined
   }
+}
+
+export async function adminGet(path: string, params?: any) {
+  const { data } = await api.get(path, { params, headers: getAuthHeaders() })
+  return data
+}
+
+export async function adminPost(path: string, payload?: any, config?: any) {
+  const { data } = await api.post(path, payload, {
+    ...config,
+    headers: { ...getAuthHeaders(), ...config?.headers },
+  })
+  return data
+}
+
+export async function adminPut(path: string, payload?: any) {
+  const { data } = await api.put(path, payload, { headers: getAuthHeaders() })
+  return data
+}
+
+export async function adminDelete(path: string) {
+  const { data } = await api.delete(path, { headers: getAuthHeaders() })
+  return data
 }
 
 function mapProduct(p: any): Product {

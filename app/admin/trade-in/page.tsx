@@ -154,8 +154,8 @@ export default function TradeInPage() {
                       {new Date(trade.submittedAt).toLocaleDateString()}
                     </td>
                     <td className="p-4">
-                      {trade.User?.firstName} {trade.User?.lastName}
-                      <p className="text-xs text-muted-foreground">{trade.User?.email}</p>
+                      {trade.customer?.firstName} {trade.customer?.lastName}
+                      <p className="text-xs text-muted-foreground">{trade.customer?.email}</p>
                     </td>
                     <td className="p-4 font-medium">
                       {trade.deviceName}

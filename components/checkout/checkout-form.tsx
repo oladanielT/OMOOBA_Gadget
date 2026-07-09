@@ -8,7 +8,7 @@ import * as z from 'zod'
 import { CheckCircle2, CreditCard, ShieldCheck } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { formatNaira } from '@/lib/products'
-import { createOrder } from '@/lib/api'
+import { createOrder, verifyPayment } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -84,8 +84,8 @@ export function CheckoutForm() {
         email: data.email,
         amount: total * 100, // Amount is in kobo
         ref: orderResponse.data.orderNumber,
-        onSuccess: (transaction: any) => {
-          // Here you would typically verify the transaction on the backend
+        onSuccess: async (transaction: any) => {
+          await verifyPayment(transaction.reference || orderResponse.data.orderNumber)
           clear()
           setIsSuccess(true)
           setTimeout(() => {
