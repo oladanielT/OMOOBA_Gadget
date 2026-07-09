@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { Product } from './products'
+import { supabase } from './supabase'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
 export const ASSET_URL = API_URL.replace(/\/api$/, '')
@@ -30,10 +31,65 @@ api.interceptors.request.use((config) => {
 
 export async function getProducts(params?: { category?: string, brand?: string, search?: string, studentDeal?: string | boolean }): Promise<Product[]> {
   try {
-    const { data } = await api.get('/products', { params })
-    return data.data.map(mapProduct)
+    let query = supabase
+      .from('Product')
+      .select(`
+        id,
+        slug,
+        name,
+        price,
+        costPrice,
+        condition,
+        featured,
+        newArrival,
+        studentDeal,
+        flashSale,
+        status,
+        description,
+        brand:Brand ( name ),
+        category:Category ( slug ),
+        images:ProductImage ( imageUrl ),
+        reviews:ProductReview ( rating )
+      `)
+      .eq('status', 'ACTIVE')
+
+    if (params?.category) {
+      const { data: cat } = await supabase
+        .from('Category')
+        .select('id')
+        .eq('slug', params.category)
+        .maybeSingle()
+      if (cat) {
+        query = query.eq('categoryId', cat.id)
+      }
+    }
+
+    if (params?.brand) {
+      const { data: brand } = await supabase
+        .from('Brand')
+        .select('id')
+        .eq('name', params.brand)
+        .maybeSingle()
+      if (brand) {
+        query = query.eq('brandId', brand.id)
+      }
+    }
+
+    if (params?.studentDeal) {
+      query = query.eq('studentDeal', true)
+    }
+
+    if (params?.search) {
+      query = query.ilike('name', `%${params.search}%`)
+    }
+
+    const { data, error } = await query
+
+    if (error) throw error
+
+    return (data || []).map(mapProduct)
   } catch (error) {
-    console.error('Failed to fetch products:', error)
+    console.error('Failed to fetch products from Supabase:', error)
     return []
   }
 }
@@ -120,10 +176,35 @@ export async function createTradeIn(payload: any) {
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
   try {
-    const { data } = await api.get(`/products/${slug}`)
-    return mapProduct(data.data)
+    const { data, error } = await supabase
+      .from('Product')
+      .select(`
+        id,
+        slug,
+        name,
+        price,
+        costPrice,
+        condition,
+        featured,
+        newArrival,
+        studentDeal,
+        flashSale,
+        status,
+        description,
+        brand:Brand ( name ),
+        category:Category ( slug ),
+        images:ProductImage ( imageUrl ),
+        reviews:ProductReview ( rating )
+      `)
+      .eq('slug', slug)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return undefined
+
+    return mapProduct(data)
   } catch (error) {
-    console.error(`Failed to fetch product ${slug}:`, error)
+    console.error(`Failed to fetch product ${slug} from Supabase:`, error)
     return undefined
   }
 }
@@ -146,30 +227,72 @@ export async function submitProductReview(productId: string, payload: any) {
 
 export async function getCategories() {
   try {
-    const { data } = await api.get('/products/categories')
-    return data.data.map((c: any) => ({ id: c.slug, label: c.name, blurb: c.description }))
+    const { data, error } = await supabase
+      .from('Category')
+      .select('id, name, slug, description')
+      .eq('status', 'ACTIVE')
+      .order('displayOrder', { ascending: true })
+
+    if (error) throw error
+
+    return data.map((c: any) => ({
+      id: c.slug,
+      label: c.name,
+      blurb: c.description
+    }))
   } catch (error) {
-    console.error('Failed to fetch categories:', error)
+    console.error('Failed to fetch categories from Supabase:', error)
     return []
   }
 }
 
 export async function getBrands() {
   try {
-    const { data } = await api.get('/products/brands')
-    return data.data.map((b: any) => b.name)
+    const { data, error } = await supabase
+      .from('Brand')
+      .select('name')
+      .eq('status', 'ACTIVE')
+
+    if (error) throw error
+
+    return data.map((b: any) => b.name)
   } catch (error) {
-    console.error('Failed to fetch brands:', error)
+    console.error('Failed to fetch brands from Supabase:', error)
     return []
   }
 }
 
 export async function getProductById(id: string): Promise<Product | undefined> {
   try {
-    const { data } = await api.get(`/products/id/${id}`)
-    return mapProduct(data.data)
+    const { data, error } = await supabase
+      .from('Product')
+      .select(`
+        id,
+        slug,
+        name,
+        price,
+        costPrice,
+        condition,
+        featured,
+        newArrival,
+        studentDeal,
+        flashSale,
+        status,
+        description,
+        brand:Brand ( name ),
+        category:Category ( slug ),
+        images:ProductImage ( imageUrl ),
+        reviews:ProductReview ( rating )
+      `)
+      .eq('id', id)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return undefined
+
+    return mapProduct(data)
   } catch (error) {
-    console.error(`Failed to fetch product ${id}:`, error)
+    console.error(`Failed to fetch product ${id} from Supabase:`, error)
     return undefined
   }
 }

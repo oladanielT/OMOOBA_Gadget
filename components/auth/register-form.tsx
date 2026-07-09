@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { registerUser } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
+import { ensureSupabaseSession, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,20 +31,64 @@ export function RegisterForm() {
     defaultValues: { firstName: '', lastName: '', email: '', password: '' },
   })
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function redirectSignedInUser() {
+      try {
+        const currentSession = await ensureSupabaseSession()
+
+        if (!cancelled && currentSession) {
+          router.replace('/dashboard')
+          return
+        }
+      } catch {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+      }
+
+    }
+
+    redirectSignedInUser()
+
+    return () => {
+      cancelled = true
+    }
+  }, [router])
+
   async function onSubmit(data: RegisterValues) {
     try {
       setError(null)
-      const result = await registerUser(data)
-      if (result.success && result.data.token) {
-        // Store the token in localStorage
-        localStorage.setItem('token', result.data.token)
-        localStorage.setItem('user', JSON.stringify(result.data.user))
-        router.push('/dashboard')
+
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            full_name: `${data.firstName} ${data.lastName}`,
+          },
+        },
+      })
+
+      if (authError) {
+        setError(authError.message)
+        return
+      }
+
+      if (authData.session) {
+        try {
+          await persistSupabaseSession(authData.session)
+        } catch {
+          // Profile sync failed but auth session is valid; continue to dashboard.
+        }
+        router.replace('/dashboard')
       } else {
-        setError(result.message || 'Failed to create account')
+        setError('Account created. Please check your email to confirm your account before signing in.')
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to create account')
+      setError(err.message || 'Failed to create account')
     }
   }
 
@@ -53,7 +97,7 @@ export function RegisterForm() {
       await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/dashboard`
+          redirectTo: `${window.location.origin}/auth/callback`
         }
       })
     } catch (err: any) {

@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { loginUser } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
+import { ensureSupabaseSession, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -29,20 +29,62 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   })
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function redirectSignedInUser() {
+      try {
+        const currentSession = await ensureSupabaseSession()
+
+        if (!cancelled && currentSession) {
+          router.replace('/dashboard')
+          return
+        }
+      } catch {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+      }
+
+    }
+
+    redirectSignedInUser()
+
+    return () => {
+      cancelled = true
+    }
+  }, [router])
+
   async function onSubmit(data: LoginValues) {
     try {
       setError(null)
-      const result = await loginUser(data)
-      if (result.success && result.data.token) {
-        // Store the token in localStorage
-        localStorage.setItem('token', result.data.token)
-        localStorage.setItem('user', JSON.stringify(result.data.user))
-        router.push('/dashboard')
-      } else {
-        setError(result.message || 'Failed to login')
+
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      })
+
+      if (authError) {
+        setError(authError.message)
+        return
       }
+
+      if (!authData.session) {
+        setError('Could not start a signed-in session. Please try again.')
+        return
+      }
+
+      // Auth succeeded — persist the profile to localStorage (best-effort).
+      // If this fails (e.g. race condition with onAuthStateChange, network blip),
+      // the dashboard layout's ensureSupabaseSession will retry the profile sync.
+      try {
+        await persistSupabaseSession(authData.session)
+      } catch {
+        // Profile sync failed but auth session is valid; continue to dashboard.
+      }
+
+      router.replace('/dashboard')
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to login')
+      setError(err.message || 'Failed to login')
     }
   }
 
@@ -51,7 +93,7 @@ export function LoginForm() {
       await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/dashboard`
+          redirectTo: `${window.location.origin}/auth/callback`
         }
       })
     } catch (err: any) {

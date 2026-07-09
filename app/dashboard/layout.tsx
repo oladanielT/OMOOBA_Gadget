@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
+import { clearSupabaseSession, ensureSupabaseSession, getStoredAppUser } from '@/lib/auth'
 import { Package, User, Heart, Wrench, LogOut } from 'lucide-react'
 
 const DASHBOARD_LINKS = [
@@ -16,23 +17,61 @@ const DASHBOARD_LINKS = [
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [userEmail, setUserEmail] = useState<string>('')
+  const [checkingAuth, setCheckingAuth] = useState(true)
 
   useEffect(() => {
-    const userStr = localStorage.getItem('user')
-    if (userStr) {
+    let cancelled = false
+
+    async function loadSession() {
+      const storedUser = getStoredAppUser()
+
+      if (storedUser) {
+        setUserEmail(storedUser.email)
+      }
+
       try {
-        const user = JSON.parse(userStr)
-        setUserEmail(user.email)
-      } catch (e) {}
-    } else {
-      router.push('/login')
+        const currentSession = await ensureSupabaseSession()
+
+        if (cancelled) {
+          return
+        }
+
+        if (!currentSession) {
+          router.replace('/login')
+          return
+        }
+
+        setUserEmail(currentSession.profile.email)
+        setCheckingAuth(false)
+      } catch {
+        if (!cancelled) {
+          router.replace('/login')
+        }
+      }
+    }
+
+    loadSession()
+
+    return () => {
+      cancelled = true
     }
   }, [router])
 
-  const handleSignOut = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    router.push('/login')
+  const handleSignOut = async () => {
+    await clearSupabaseSession()
+    router.replace('/login')
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-muted/20">
+        <SiteHeader />
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <p className="text-sm text-muted-foreground">Checking your session...</p>
+        </main>
+        <SiteFooter />
+      </div>
+    )
   }
 
   return (

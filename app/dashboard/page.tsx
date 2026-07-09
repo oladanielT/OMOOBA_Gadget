@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getDashboardData } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { getStoredAppUser } from '@/lib/auth'
 import { formatNaira } from '@/lib/products'
 
 export default function DashboardOverviewPage() {
@@ -11,12 +12,63 @@ export default function DashboardOverviewPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const response = await getDashboardData()
-        if (response.success) {
-          setData(response.data)
+        const user = getStoredAppUser()
+        if (!user) {
+          setLoading(false)
+          return
         }
+
+        // 1. Fetch Orders Count & Recent Activity
+        const { data: orders, error: ordersError } = await supabase
+          .from('Order')
+          .select('id, orderNumber, createdAt, orderStatus, total')
+          .eq('customerId', user.id)
+
+        if (ordersError) throw ordersError
+
+        // 2. Fetch Repairs Count
+        const { count: repairsCount, error: repairsError } = await supabase
+          .from('RepairRequest')
+          .select('*', { count: 'exact', head: true })
+          .eq('customerId', user.id)
+
+        if (repairsError) throw repairsError
+
+        // 3. Fetch Wishlist Count
+        const { data: wishlist, error: wishlistError } = await supabase
+          .from('Wishlist')
+          .select('id')
+          .eq('customerId', user.id)
+          .maybeSingle()
+
+        if (wishlistError) throw wishlistError
+
+        let wishlistCount = 0
+        if (wishlist) {
+          const { count } = await supabase
+            .from('WishlistItem')
+            .select('*', { count: 'exact', head: true })
+            .eq('wishlistId', wishlist.id)
+          wishlistCount = count || 0
+        }
+
+        // Map recent activity from orders
+        const recentActivity = (orders || []).slice(0, 5).map((order: any) => ({
+          id: order.id,
+          title: `Placed Order #${order.orderNumber}`,
+          date: order.createdAt,
+          status: order.orderStatus,
+          total: Number(order.total)
+        }))
+
+        setData({
+          ordersCount: orders?.length || 0,
+          repairsCount: repairsCount || 0,
+          wishlistCount,
+          recentActivity
+        })
       } catch (error) {
-        console.error('Failed to load dashboard data', error)
+        console.error('Failed to load dashboard data from Supabase', error)
       } finally {
         setLoading(false)
       }

@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Menu, ShoppingBag, User, X } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
 import { CartDrawer } from '@/components/cart/cart-drawer'
 import { getCategories } from '@/lib/api'
+import { getStoredAppUser, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { SearchDialog } from '@/components/search-dialog'
+import { supabase } from '@/lib/supabase'
 
 const SECONDARY_LINKS = [
   { label: 'Repairs', href: '/repairs' },
@@ -16,12 +19,37 @@ const SECONDARY_LINKS = [
 ]
 
 export function SiteHeader() {
+  const router = useRouter()
   const { count, setOpen } = useCart()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [categories, setCategories] = useState<any[]>([])
+  const [accountHref, setAccountHref] = useState('/login')
 
   useEffect(() => {
     getCategories().then(setCategories)
+    
+    // Initial client-side check from local storage
+    setAccountHref(getStoredAppUser() ? '/dashboard' : '/login')
+
+    // Listen to real-time auth state changes to keep the link in sync
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        try {
+          await persistSupabaseSession(session)
+        } catch {
+          // Profile DB call may fail (e.g. race with login form's own persist call);
+          // the auth session itself is still valid so treat user as signed in.
+        }
+        setAccountHref('/dashboard')
+      } else {
+        // Only set to /login if we don't have a stored app user profile in localStorage
+        setAccountHref(getStoredAppUser() ? '/dashboard' : '/login')
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   const navLinks = [
@@ -74,17 +102,13 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1">
           <SearchDialog />
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            onClick={() => router.push(accountHref)}
             aria-label="Account"
-            className="hidden sm:inline-flex"
-            asChild
+            className="hidden sm:inline-flex size-8 items-center justify-center rounded-lg text-sm font-medium transition-all hover:bg-muted hover:text-foreground cursor-pointer"
           >
-            <Link href="/login">
-              <User className="size-5" />
-            </Link>
-          </Button>
+            <User className="size-5" />
+          </button>
           <Button
             variant="ghost"
             size="icon"
@@ -148,6 +172,16 @@ export function SiteHeader() {
                   {link.label}
                 </Link>
               ))}
+              <button
+                onClick={() => {
+                  setMobileOpen(false)
+                  router.push(accountHref)
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted cursor-pointer"
+              >
+                <User className="size-4" />
+                {accountHref === '/dashboard' ? 'My Dashboard' : 'Sign In / Account'}
+              </button>
             </nav>
             <div className="mt-4 border-t pt-4">
               <p className="px-3 pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">

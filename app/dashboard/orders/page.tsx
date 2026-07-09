@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getOrders } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { getStoredAppUser } from '@/lib/auth'
 import { formatNaira } from '@/lib/products'
 
 export default function OrdersPage() {
@@ -11,12 +12,41 @@ export default function OrdersPage() {
   useEffect(() => {
     async function fetchOrders() {
       try {
-        const response = await getOrders()
-        if (response.success) {
-          setOrders(response.data)
+        const user = getStoredAppUser()
+        if (!user) {
+          setLoading(false)
+          return
         }
+
+        const { data, error } = await supabase
+          .from('Order')
+          .select(`
+            id,
+            orderNumber,
+            createdAt,
+            total,
+            orderStatus,
+            items:OrderItem (
+              id,
+              quantity,
+              unitPrice,
+              product:Product (
+                id,
+                name,
+                images:ProductImage (
+                  imageUrl
+                )
+              )
+            )
+          `)
+          .eq('customerId', user.id)
+          .order('createdAt', { ascending: false })
+
+        if (error) throw error
+
+        setOrders(data || [])
       } catch (error) {
-        console.error('Failed to load orders', error)
+        console.error('Failed to load orders from Supabase', error)
       } finally {
         setLoading(false)
       }

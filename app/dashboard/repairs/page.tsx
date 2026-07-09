@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getRepairs } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { getStoredAppUser } from '@/lib/auth'
 
 export default function RepairsPage() {
   const [repairs, setRepairs] = useState<any[]>([])
@@ -10,10 +11,22 @@ export default function RepairsPage() {
   useEffect(() => {
     async function loadRepairs() {
       try {
-        const response = await getRepairs()
-        if (response.success) setRepairs(response.data)
+        const user = getStoredAppUser()
+        if (!user) {
+          setLoading(false)
+          return
+        }
+
+        const { data, error } = await supabase
+          .from('RepairRequest')
+          .select('id, ticketNumber, deviceBrand, deviceModel, problemDescription, status')
+          .eq('customerId', user.id)
+          .order('createdAt', { ascending: false })
+
+        if (error) throw error
+        setRepairs(data || [])
       } catch (error) {
-        console.error('Failed to load repairs', error)
+        console.error('Failed to load repairs from Supabase', error)
       } finally {
         setLoading(false)
       }

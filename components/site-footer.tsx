@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getCategories } from '@/lib/api'
 
@@ -6,9 +9,13 @@ type FooterLink = {
   href: string
 }
 
-export async function SiteFooter() {
-  const categories = await getCategories()
-  
+export function SiteFooter() {
+  const [categories, setCategories] = useState<any[]>([])
+
+  useEffect(() => {
+    getCategories().then(setCategories)
+  }, [])
+
   const footerColumns = [
     {
       title: 'Shop',

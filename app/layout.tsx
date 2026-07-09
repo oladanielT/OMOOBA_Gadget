@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Manrope, Fraunces } from 'next/font/google'
 import { CartProvider } from '@/components/cart/cart-provider'
+import { LoadingBar } from '@/components/loading-bar'
 import './globals.css'
 
 const manrope = Manrope({
@@ -59,7 +60,10 @@ export default function RootLayout({
       className={`${manrope.variable} ${fraunces.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <CartProvider>{children}</CartProvider>
+        <CartProvider>
+          <LoadingBar />
+          {children}
+        </CartProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

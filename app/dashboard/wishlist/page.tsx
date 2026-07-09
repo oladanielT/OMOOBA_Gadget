@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getWishlist } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { getStoredAppUser } from '@/lib/auth'
 import { formatNaira } from '@/lib/products'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -15,12 +16,37 @@ export default function WishlistPage() {
   useEffect(() => {
     async function fetchWishlist() {
       try {
-        const response = await getWishlist()
-        if (response.success) {
-          setWishlist(response.data)
+        const user = getStoredAppUser()
+        if (!user) {
+          setLoading(false)
+          return
         }
+
+        const { data: wishlistData, error } = await supabase
+          .from('Wishlist')
+          .select(`
+            id,
+            items:WishlistItem (
+              id,
+              product:Product (
+                id,
+                slug,
+                name,
+                price,
+                images:ProductImage (
+                  imageUrl
+                )
+              )
+            )
+          `)
+          .eq('customerId', user.id)
+          .maybeSingle()
+
+        if (error) throw error
+
+        setWishlist(wishlistData?.items || [])
       } catch (error) {
-        console.error('Failed to load wishlist', error)
+        console.error('Failed to load wishlist from Supabase', error)
       } finally {
         setLoading(false)
       }
