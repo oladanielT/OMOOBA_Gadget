@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { supabase } from '@/lib/supabase'
-import { ensureSupabaseSession, persistSupabaseSession } from '@/lib/auth'
+import { ensureSupabaseSession, getPostAuthRedirect, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,6 +25,7 @@ type RegisterValues = z.infer<typeof registerSchema>
 export function RegisterForm() {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -39,7 +40,7 @@ export function RegisterForm() {
         const currentSession = await ensureSupabaseSession()
 
         if (!cancelled && currentSession) {
-          router.replace('/dashboard')
+          router.replace(getPostAuthRedirect(currentSession.profile))
           return
         }
       } catch {
@@ -59,6 +60,7 @@ export function RegisterForm() {
   async function onSubmit(data: RegisterValues) {
     try {
       setError(null)
+      setSuccessMessage(null)
 
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: data.email,
@@ -78,14 +80,19 @@ export function RegisterForm() {
       }
 
       if (authData.session) {
+        let redirectTo = '/dashboard'
         try {
-          await persistSupabaseSession(authData.session)
+          const profile = await persistSupabaseSession(authData.session)
+          redirectTo = getPostAuthRedirect(profile)
         } catch {
           // Profile sync failed but auth session is valid; continue to dashboard.
         }
-        router.replace('/dashboard')
+        router.replace(redirectTo)
+      } else if (authData.user?.email) {
+        setSuccessMessage(`We sent a confirmation link to ${authData.user.email}. Confirm your email, then sign in.`)
+        form.reset()
       } else {
-        setError('Account created. Please check your email to confirm your account before signing in.')
+        setSuccessMessage('Account created. Check your email for the confirmation link, then sign in.')
       }
     } catch (err: any) {
       setError(err.message || 'Failed to create account')
@@ -160,6 +167,7 @@ export function RegisterForm() {
             </div>
             
             {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+            {successMessage && <p className="text-sm font-medium text-primary">{successMessage}</p>}
 
             <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? 'Creating account...' : 'Create account'}

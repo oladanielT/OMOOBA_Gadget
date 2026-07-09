@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { Package, User, Heart, Wrench, LogOut, MapPin } from 'lucide-react'
-import { clearSupabaseSession, ensureSupabaseSession, getStoredAppUser } from '@/lib/auth'
+import { clearSupabaseSession, ensureSupabaseSession, getPostAuthRedirect, getStoredAppUser } from '@/lib/auth'
 
 const DASHBOARD_LINKS = [
   { href: '/dashboard', label: 'Overview', icon: User },
@@ -40,6 +40,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         if (!currentSession) {
           router.replace('/login')
+          return
+        }
+
+        const redirectTo = getPostAuthRedirect(currentSession.profile)
+        if (redirectTo !== '/dashboard') {
+          router.replace(redirectTo)
           return
         }
 

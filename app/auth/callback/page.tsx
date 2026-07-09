@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { persistSupabaseSession } from '@/lib/auth'
+import { getPostAuthRedirect, persistSupabaseSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 export default function AuthCallbackPage() {
@@ -24,12 +24,14 @@ export default function AuthCallbackPage() {
       }
 
       try {
+        let redirectTo = '/dashboard'
         try {
-          await persistSupabaseSession(data.session)
+          const profile = await persistSupabaseSession(data.session)
+          redirectTo = getPostAuthRedirect(profile)
         } catch {
           // Profile sync may fail due to race with onAuthStateChange; auth session is still valid.
         }
-        router.replace('/dashboard')
+        router.replace(redirectTo)
       } catch (err: any) {
         setError(err.message || 'Could not complete sign in. Please try again.')
       }

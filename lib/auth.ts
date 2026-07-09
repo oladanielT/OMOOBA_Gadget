@@ -13,6 +13,14 @@ export type AppUser = {
   emailVerified: boolean
 }
 
+export function isAdminUser(user: Pick<AppUser, 'role'> | null | undefined) {
+  return user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+}
+
+export function getPostAuthRedirect(user: Pick<AppUser, 'role'> | null | undefined) {
+  return isAdminUser(user) ? '/admin' : '/dashboard'
+}
+
 const authPasswordHashPlaceholder = 'supabase-auth'
 
 function namesFromSupabaseUser(user: SupabaseUser) {

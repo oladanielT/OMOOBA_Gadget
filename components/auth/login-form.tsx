@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { supabase } from '@/lib/supabase'
-import { ensureSupabaseSession, persistSupabaseSession } from '@/lib/auth'
+import { ensureSupabaseSession, getPostAuthRedirect, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -37,7 +37,7 @@ export function LoginForm() {
         const currentSession = await ensureSupabaseSession()
 
         if (!cancelled && currentSession) {
-          router.replace('/dashboard')
+          router.replace(getPostAuthRedirect(currentSession.profile))
           return
         }
       } catch {
@@ -76,13 +76,16 @@ export function LoginForm() {
       // Auth succeeded — persist the profile to localStorage (best-effort).
       // If this fails (e.g. race condition with onAuthStateChange, network blip),
       // the dashboard layout's ensureSupabaseSession will retry the profile sync.
+      let redirectTo = '/dashboard'
+
       try {
-        await persistSupabaseSession(authData.session)
+        const profile = await persistSupabaseSession(authData.session)
+        redirectTo = getPostAuthRedirect(profile)
       } catch {
         // Profile sync failed but auth session is valid; continue to dashboard.
       }
 
-      router.replace('/dashboard')
+      router.replace(redirectTo)
     } catch (err: any) {
       setError(err.message || 'Failed to login')
     }
