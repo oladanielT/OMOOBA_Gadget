@@ -23,6 +23,7 @@ type LoginValues = z.infer<typeof loginSchema>
 export function LoginForm() {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [googleLoading, setGoogleLoading] = useState(false)
   
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -93,14 +94,34 @@ export function LoginForm() {
 
   const handleGoogleLogin = async () => {
     try {
-      await supabase.auth.signInWithOAuth({
+      setError(null)
+      setGoogleLoading(true)
+
+      const searchParams = new URLSearchParams(window.location.search)
+      const next = searchParams.get('next')
+      const callbackUrl = new URL('/auth/callback', window.location.origin)
+
+      if (next && next.startsWith('/') && !next.startsWith('//')) {
+        callbackUrl.searchParams.set('next', next)
+      }
+
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`
-        }
+          redirectTo: callbackUrl.toString(),
+          queryParams: {
+            prompt: 'select_account',
+          },
+        },
       })
+
+      if (oauthError) {
+        setError(oauthError.message)
+        setGoogleLoading(false)
+      }
     } catch (err: any) {
-      setError('Failed to initialize Google login')
+      setError(err.message || 'Failed to initialize Google login')
+      setGoogleLoading(false)
     }
   }
 
@@ -174,9 +195,9 @@ export function LoginForm() {
           </div>
         </div>
 
-        <Button variant="outline" type="button" disabled={form.formState.isSubmitting} onClick={handleGoogleLogin}>
+        <Button variant="outline" type="button" disabled={form.formState.isSubmitting || googleLoading} onClick={handleGoogleLogin}>
           <Icons.google className="mr-2 size-4" />
-          Google
+          {googleLoading ? 'Redirecting...' : 'Google'}
         </Button>
       </div>
 
