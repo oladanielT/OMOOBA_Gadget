@@ -55,9 +55,9 @@ export function Hero({ products = [] }: { products?: any[] }) {
 
   return (
     <section className="relative overflow-hidden bg-background text-foreground">
-      <div className="mx-auto grid min-h-[500px] w-full items-center gap-12 px-6 pt-4 pb-8 lg:min-h-[600px] lg:grid-cols-2 lg:px-16 xl:px-24 lg:pt-4 lg:pb-12">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-7 px-4 py-8 sm:px-6 sm:py-10 lg:min-h-[600px] lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:gap-12 lg:px-8 lg:py-12 xl:px-10">
         {/* Left Column: Silently Fading Brand Identity */}
-        <div className="flex h-full flex-col justify-center relative">
+        <div className="relative flex min-w-0 flex-col justify-center text-center sm:text-left">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentText}
@@ -65,28 +65,28 @@ export function Hero({ products = [] }: { products?: any[] }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.8, ease: "easeInOut" }}
-              className="flex flex-col items-start"
+              className="flex min-h-[220px] flex-col items-center sm:min-h-[240px] sm:items-start lg:min-h-[290px]"
             >
-              <div className="flex items-center gap-3">
-                <div className="h-[2px] w-6 bg-orange-500" />
+              <div className="flex max-w-full items-center gap-3">
+                <div className="h-[2px] w-5 shrink-0 bg-orange-500 sm:w-6" />
                 <span className="font-mono text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
                   {brandTexts[currentText].badge}
                 </span>
               </div>
-              <h1 className="mt-6 text-balance font-serif text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mt-5 max-w-3xl text-balance font-serif text-3xl font-semibold leading-tight tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl">
                 {brandTexts[currentText].title}
               </h1>
-              <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-muted-foreground">
+              <p className="mt-4 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">
                 {brandTexts[currentText].description}
               </p>
             </motion.div>
           </AnimatePresence>
 
-          <div className="mt-12 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:justify-start">
             <Button
               size="lg"
               asChild
-              className="bg-orange-500 text-white hover:bg-orange-600"
+              className="h-11 w-full bg-orange-500 text-white hover:bg-orange-600 min-[380px]:w-auto"
             >
               <Link href="/shop">
                 Explore the store
@@ -95,26 +95,28 @@ export function Hero({ products = [] }: { products?: any[] }) {
             </Button>
           </div>
 
-          <div className="mt-12 grid grid-cols-3 gap-6">
+          <div className="mt-7 grid grid-cols-3 gap-3 sm:mt-10 sm:gap-6">
             {[
               { value: "12k+", label: "Happy customers" },
               { value: "4.9/5", label: "Average rating" },
               { value: "24hr", label: "Delivery in Lagos" },
             ].map((stat) => (
-              <div key={stat.label}>
-                <p className="font-serif text-2xl font-semibold text-primary">
+              <div key={stat.label} className="min-w-0">
+                <p className="font-serif text-xl font-semibold text-primary sm:text-2xl">
                   {stat.value}
                 </p>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
+                <p className="text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                  {stat.label}
+                </p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative w-full h-full flex items-center justify-center pt-10 lg:pt-0">
-          <div className="w-full max-w-md relative">
+        <div className="relative flex min-w-0 items-center justify-center">
+          <div className="relative w-full max-w-[21rem] sm:max-w-md lg:max-w-lg">
             {/* Optional: Add a subtle glow behind the carousel */}
-            <div className="absolute inset-0 bg-primary/20 blur-[100px] rounded-full" />
+            <div className="absolute inset-6 rounded-full bg-primary/20 blur-[80px] sm:inset-0 sm:blur-[100px]" />
 
             <Carousel
               plugins={[plugin.current]}
@@ -132,14 +134,14 @@ export function Hero({ products = [] }: { products?: any[] }) {
                       <CarouselItem key={product.id}>
                         <Link
                           href={`/product/${product.slug}`}
-                          className="block p-4"
+                          className="block p-2 sm:p-4"
                         >
-                          <div className="relative aspect-square w-full rounded-[2.5rem] bg-gradient-to-tr from-muted/50 to-muted/20 shadow-2xl transition-transform hover:-translate-y-2 hover:shadow-3xl duration-700 overflow-hidden border border-border/50 group">
+                          <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-tr from-muted/50 to-muted/20 shadow-xl transition-transform duration-700 hover:-translate-y-1 sm:rounded-[2rem] sm:shadow-2xl lg:rounded-[2.5rem]">
                             {/* Discount Badge */}
                             {product.originalPrice &&
                               product.originalPrice > product.price && (
-                                <div className="absolute top-6 right-6 z-20">
-                                  <span className="rounded-full bg-red-500 px-3 py-1.5 text-sm font-bold text-white shadow-lg">
+                                <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+                                  <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white shadow-lg sm:px-3 sm:py-1.5 sm:text-sm">
                                     -
                                     {Math.round(
                                       ((product.originalPrice - product.price) /
@@ -156,7 +158,14 @@ export function Hero({ products = [] }: { products?: any[] }) {
                                 src={product.images[0].imageUrl}
                                 alt={product.name}
                                 fill
-                                className="object-contain p-8 drop-shadow-2xl transition-transform duration-700 group-hover:scale-110"
+                                className="object-contain p-6 drop-shadow-2xl transition-transform duration-700 group-hover:scale-105 sm:p-8 lg:group-hover:scale-110"
+                              />
+                            ) : product.image ? (
+                              <Image
+                                src={product.image}
+                                alt={product.name}
+                                fill
+                                className="object-contain p-6 drop-shadow-2xl transition-transform duration-700 group-hover:scale-105 sm:p-8 lg:group-hover:scale-110"
                               />
                             ) : (
                               <div className="h-full w-full flex items-center justify-center bg-muted">
@@ -165,8 +174,8 @@ export function Hero({ products = [] }: { products?: any[] }) {
                             )}
 
                             {/* Overlay Shop Now Button */}
-                            <div className="absolute inset-x-0 bottom-8 flex justify-center z-20">
-                              <span className="rounded-full bg-orange-500 text-white px-6 py-2.5 font-semibold text-sm shadow-xl transition-transform hover:scale-105 active:scale-95">
+                            <div className="absolute inset-x-0 bottom-5 z-20 flex justify-center sm:bottom-8">
+                              <span className="animate-hero-shop-cta rounded-full bg-orange-500 px-5 py-2 text-xs font-semibold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 sm:px-6 sm:py-2.5 sm:text-sm">
                                 Shop Now
                               </span>
                             </div>
@@ -199,8 +208,8 @@ export function Hero({ products = [] }: { products?: any[] }) {
                       },
                     ].map((fb) => (
                       <CarouselItem key={fb.id}>
-                        <Link href={fb.link} className="block p-4">
-                          <div className="relative aspect-square w-full rounded-[2.5rem] shadow-2xl transition-transform hover:-translate-y-2 hover:shadow-3xl duration-700 overflow-hidden border border-border/50 group">
+                        <Link href={fb.link} className="block p-2 sm:p-4">
+                          <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-border/50 shadow-xl transition-transform duration-700 hover:-translate-y-1 sm:rounded-[2rem] sm:shadow-2xl lg:rounded-[2.5rem]">
                             <Image
                               src={fb.image}
                               alt={fb.name}
@@ -208,8 +217,8 @@ export function Hero({ products = [] }: { products?: any[] }) {
                               className="object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                             {/* Overlay Shop Now Button */}
-                            <div className="absolute inset-x-0 bottom-8 flex justify-center z-20">
-                              <span className="rounded-full bg-orange-500 text-white px-6 py-2.5 font-semibold text-sm shadow-xl transition-transform hover:scale-105 active:scale-95">
+                            <div className="absolute inset-x-0 bottom-5 z-20 flex justify-center sm:bottom-8">
+                              <span className="animate-hero-shop-cta rounded-full bg-orange-500 px-5 py-2 text-xs font-semibold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 sm:px-6 sm:py-2.5 sm:text-sm">
                                 Shop Now
                               </span>
                             </div>

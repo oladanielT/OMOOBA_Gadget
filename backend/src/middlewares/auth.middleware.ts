@@ -51,10 +51,19 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       })
     }
 
-    // Fetch the user from the database to check status and get the true role
-    const user = await prisma.user.findUnique({
+    // Fetch the user from the database to check status and get the true role.
+    // Supabase Auth tokens identify users by `sub`, but older app users may
+    // already exist with a different app UUID. Fall back to email so those
+    // accounts can still use protected API routes after migrating to Supabase.
+    let user = await prisma.user.findUnique({
       where: { id: userId }
     })
+
+    if (!user && decoded.email) {
+      user = await prisma.user.findUnique({
+        where: { email: decoded.email }
+      })
+    }
 
     if (!user) {
       return res.status(401).json({

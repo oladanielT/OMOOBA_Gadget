@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
+import { toast } from '@/components/ui/toast'
 import Script from 'next/script'
 
 const checkoutSchema = z.object({
@@ -100,7 +101,8 @@ export function CheckoutForm() {
     try {
       const token = localStorage.getItem('token')
       if (!token) {
-        alert('Please log in to complete your checkout')
+        toast.error('Please log in to complete your checkout.')
+        setIsProcessing(false)
         router.push('/login')
         return
       }
@@ -122,6 +124,10 @@ export function CheckoutForm() {
         throw new Error(orderResponse.message || 'Failed to create order')
       }
 
+      if (!(window as any).PaystackPop) {
+        throw new Error('Payment service is still loading. Please try again.')
+      }
+
       // Initialize Paystack Checkout
       const paystack = new (window as any).PaystackPop()
       paystack.newTransaction({
@@ -132,20 +138,28 @@ export function CheckoutForm() {
         onSuccess: async (transaction: any) => {
           await verifyPayment(transaction.reference || orderResponse.data.orderNumber)
           clear()
+          toast.success('Payment successful. Your order is being processed.')
           setIsSuccess(true)
           setTimeout(() => {
             router.push('/dashboard')
           }, 3000)
         },
         onCancel: () => {
-          console.log('Payment cancelled')
+          toast.info('Payment was cancelled. Your order is still pending.')
           setIsProcessing(false)
         }
       })
       
     } catch (error: any) {
       console.error('Checkout failed', error)
-      alert(error.response?.data?.message || error.message || 'Checkout failed')
+      const message =
+        error.response?.data?.message ||
+        (error.message === 'Network Error'
+          ? 'Checkout server is unavailable. Please try again in a moment.'
+          : error.message) ||
+        'Checkout failed'
+
+      toast.error(message)
       setIsProcessing(false)
     }
   }

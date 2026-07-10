@@ -4,6 +4,7 @@ import { Manrope, Fraunces } from 'next/font/google'
 import { CartProvider } from '@/components/cart/cart-provider'
 import { WhatsAppCTA } from '@/components/whatsapp-cta'
 import { LoadingBar } from '@/components/loading-bar'
+import { ToastProvider } from '@/components/ui/toast'
 import './globals.css'
 
 const manrope = Manrope({
@@ -66,6 +67,7 @@ export default function RootLayout({
           <LoadingBar />
           {children}
         </CartProvider>
+        <ToastProvider />
         <WhatsAppCTA />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

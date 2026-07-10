@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Camera, CalendarDays, Smartphone, Wrench } from 'lucide-react'
 import { createRepair } from '@/lib/api'
+import { clearSupabaseSession, ensureSupabaseSession } from '@/lib/auth'
 import { formatNaira } from '@/lib/products'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 
 const DEVICE_TYPES = ['Phone', 'Laptop', 'Tablet', 'Smartwatch', 'Audio device', 'Accessory']
 
@@ -47,7 +49,10 @@ export default function RepairsRequestPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      if (!localStorage.getItem('token')) {
+      const authState = await ensureSupabaseSession()
+
+      if (!authState) {
+        toast.error('Please sign in to submit a repair booking.')
         router.push('/login')
         return
       }
@@ -59,7 +64,19 @@ export default function RepairsRequestPage() {
       photos.forEach((photo) => payload.append('photos', photo))
 
       await createRepair(payload)
+      toast.success('Repair booking submitted successfully.')
       router.push('/dashboard/repairs')
+    } catch (error: any) {
+      const status = error.response?.status
+
+      if (status === 401) {
+        await clearSupabaseSession()
+        toast.error('Your session needs to be refreshed. Please sign in again.')
+        router.push('/login')
+        return
+      }
+
+      toast.error(error.response?.data?.message || error.message || 'Failed to submit repair booking.')
     } finally {
       setLoading(false)
     }

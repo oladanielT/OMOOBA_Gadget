@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { toast } from 'sonner'
+import { toast } from '@/components/ui/toast'
 
 const addressSchema = z.object({
   streetAddress: z.string().min(5, 'Street address is required'),
@@ -22,14 +22,15 @@ const addressSchema = z.object({
   isDefault: z.boolean().default(false),
 })
 
-type AddressFormValues = z.infer<typeof addressSchema>
+type AddressFormInput = z.input<typeof addressSchema>
+type AddressFormValues = z.output<typeof addressSchema>
 
 export default function AddressesPage() {
   const [addresses, setAddresses] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
-  const form = useForm<AddressFormValues>({
+  const form = useForm<AddressFormInput, any, AddressFormValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       streetAddress: '',

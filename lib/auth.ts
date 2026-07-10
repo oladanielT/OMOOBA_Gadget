@@ -123,33 +123,22 @@ export async function ensureSupabaseSession() {
     return null
   }
 
-  let profile = getStoredAppUser()
   try {
-    profile = await persistSupabaseSession(data.session)
-  } catch (profileError) {
-    // If profile sync fails but session is valid, fall back to stored profile or construct a mock one
-    if (!profile) {
-      const fullName =
-        data.session.user.user_metadata?.full_name ||
-        data.session.user.user_metadata?.name ||
-        data.session.user.email?.split('@')[0] ||
-        'Customer'
-      const [firstName, ...rest] = String(fullName).trim().split(/\s+/)
-      profile = {
-        id: data.session.user.id,
-        firstName: data.session.user.user_metadata?.firstName || firstName || 'Customer',
-        lastName: data.session.user.user_metadata?.lastName || rest.join(' ') || 'Account',
-        email: data.session.user.email || '',
-        role: 'CUSTOMER',
-        status: 'ACTIVE',
-        emailVerified: Boolean(data.session.user.email_confirmed_at),
-      }
-    }
-  }
+    const profile = await persistSupabaseSession(data.session)
 
-  return {
-    session: data.session,
-    profile,
+    return {
+      session: data.session,
+      profile,
+    }
+  } catch (profileError) {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(AUTH_STATE_EVENT))
+    }
+
+    throw profileError
   }
 }
 

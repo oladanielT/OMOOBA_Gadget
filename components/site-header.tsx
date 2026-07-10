@@ -1,185 +1,208 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { Menu, Search, ShoppingBag, ShoppingCart, User, X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useCart } from '@/components/cart/cart-provider'
-import { CartDrawer } from '@/components/cart/cart-drawer'
-import { getCategories } from '@/lib/api'
-import { getStoredAppUser, isAdminUser, persistSupabaseSession } from '@/lib/auth'
-import { Button } from '@/components/ui/button'
-import { SearchDialog } from '@/components/search-dialog'
-import { supabase } from '@/lib/supabase'
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Menu, Search, ShoppingBag, ShoppingCart, User, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCart } from "@/components/cart/cart-provider";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { getCategories } from "@/lib/api";
+import {
+  getStoredAppUser,
+  isAdminUser,
+  persistSupabaseSession,
+} from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { SearchDialog } from "@/components/search-dialog";
+import { supabase } from "@/lib/supabase";
 
 const SECONDARY_LINKS = [
-  { label: 'Repairs', href: '/repairs' },
-  { label: 'Trade-In', href: '/trade-in' },
-  { label: 'Student Deals', href: '/shop?studentDeal=true' },
-]
+  { label: "Repairs", href: "/repairs" },
+  { label: "Trade-In", href: "/trade-in" },
+  { label: "Student Deals", href: "/shop?studentDeal=true" },
+];
 
 export function SiteHeader() {
-  const router = useRouter()
-  const { count, setOpen } = useCart()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [categories, setCategories] = useState<any[]>([])
-  const [accountHref, setAccountHref] = useState('/login')
+  const router = useRouter();
+  const { count, setOpen } = useCart();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [accountHref, setAccountHref] = useState("/login");
 
   useEffect(() => {
-    getCategories().then(setCategories)
-    
+    getCategories().then(setCategories);
+
     // Initial client-side check from local storage
-    const storedUser = getStoredAppUser()
+    const storedUser = getStoredAppUser();
     setAccountHref(
       storedUser
         ? isAdminUser(storedUser)
-          ? '/admin'
-          : '/dashboard/settings'
-        : '/login',
-    )
+          ? "/admin"
+          : "/dashboard/settings"
+        : "/login",
+    );
 
     // Listen to real-time auth state changes to keep the link in sync
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session) {
         try {
-          const profile = await persistSupabaseSession(session)
-          setAccountHref(isAdminUser(profile) ? '/admin' : '/dashboard/settings')
+          const profile = await persistSupabaseSession(session);
+          setAccountHref(
+            isAdminUser(profile) ? "/admin" : "/dashboard/settings",
+          );
         } catch {
           // Profile DB call may fail (e.g. race with login form's own persist call);
           // the auth session itself is still valid so treat user as signed in.
-          const storedUser = getStoredAppUser()
-          setAccountHref(storedUser ? (isAdminUser(storedUser) ? '/admin' : '/dashboard/settings') : '/dashboard/settings')
+          const storedUser = getStoredAppUser();
+          setAccountHref(
+            storedUser
+              ? isAdminUser(storedUser)
+                ? "/admin"
+                : "/dashboard/settings"
+              : "/dashboard/settings",
+          );
         }
       } else {
         // Only set to /login if we don't have a stored app user profile in localStorage
-        const storedUser = getStoredAppUser()
-        setAccountHref(storedUser ? (isAdminUser(storedUser) ? '/admin' : '/dashboard/settings') : '/login')
+        const storedUser = getStoredAppUser();
+        setAccountHref(
+          storedUser
+            ? isAdminUser(storedUser)
+              ? "/admin"
+              : "/dashboard/settings"
+            : "/login",
+        );
       }
-    })
+    });
 
     return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
-    const storedUser = getStoredAppUser()
+    const storedUser = getStoredAppUser();
     setAccountHref(
-      localStorage.getItem('token') && storedUser
+      localStorage.getItem("token") && storedUser
         ? isAdminUser(storedUser)
-          ? '/admin'
-          : '/dashboard/settings'
-        : '/login',
-    )
-  }, [])
+          ? "/admin"
+          : "/dashboard/settings"
+        : "/login",
+    );
+  }, []);
 
   useEffect(() => {
-    if (!mobileOpen) return
+    if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false)
-    }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKeyDown)
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = ''
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [mobileOpen])
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const navLinks = [
-    { label: 'Shop All', href: '/shop' },
+    { label: "Shop All", href: "/shop" },
     ...categories.map((c) => ({
       label: c.label,
       href: `/shop?category=${c.id}`,
     })),
-  ]
+  ];
+  const customerAccountHref =
+    accountHref === "/login" ? "/login" : "/dashboard/settings";
+  const customerAccountLabel =
+    accountHref === "/login" ? "Sign In / Account" : "My Account";
 
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
-      {/* Announcement bar */}
-      <div className="bg-foreground text-background max-[280px]:hidden">
+        {/* Announcement bar */}
+        {/* <div className="bg-foreground text-background max-[280px]:hidden">
         <p className="mx-auto max-w-7xl px-3 py-2 text-center text-xs font-medium tracking-wide sm:px-4">
           Free next-day delivery in Lagos & Abuja on orders over{' '}
           {'\u20A6'}500,000
         </p>
-      </div>
+      </div> */}
 
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4">
-        <button
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted lg:hidden"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
-          aria-expanded={mobileOpen}
-        >
-          <Menu className="size-5" />
-        </button>
-
-        <Link href="/" className="flex min-w-0 items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary font-serif text-lg font-semibold text-primary-foreground">
-            O
-          </span>
-          <span className="font-serif text-xl font-semibold tracking-tight max-[360px]:hidden">
-            OMOOBA
-          </span>
-        </Link>
-
-        <nav className="ml-6 hidden items-center gap-6 lg:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-1">
-          <SearchDialog />
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4">
           <button
-            onClick={() => router.push(accountHref)}
-            aria-label="Account"
-            className="hidden sm:inline-flex size-8 items-center justify-center rounded-lg text-sm font-medium transition-all hover:bg-muted hover:text-foreground cursor-pointer"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
           >
-            <User className="size-5" />
+            <Menu className="size-5" />
           </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            onClick={() => setOpen(true)}
-            aria-label={`Cart, ${count} items`}
-          >
-            <ShoppingCart className="size-5" />
-            {count > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
-                {count}
-              </span>
-            )}
-          </Button>
-        </div>
-      </div>
 
-      {/* Secondary services bar */}
-      <div className="hidden border-t border-border/60 lg:block">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2">
-          {SECONDARY_LINKS.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary font-serif text-lg font-semibold text-primary-foreground">
+              O
+            </span>
+            <span className="font-serif text-xl font-semibold tracking-tight max-[360px]:hidden">
+              OMOOBA
+            </span>
+          </Link>
+
+          <nav className="ml-6 hidden items-center gap-6 lg:flex">
+            {navLinks.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-1">
+            <SearchDialog />
+            <button
+              onClick={() => router.push(accountHref)}
+              aria-label="Account"
+              className="hidden sm:inline-flex size-8 items-center justify-center rounded-lg text-sm font-medium transition-all hover:bg-muted hover:text-foreground cursor-pointer"
             >
-              {link.label}
-            </Link>
-          ))}
-          <span className="ml-auto text-xs text-muted-foreground">
-            Genuine devices - Warranty-backed - Paystack secured
-          </span>
+              <User className="size-5" />
+            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={() => setOpen(true)}
+              aria-label={`Cart, ${count} items`}
+            >
+              <ShoppingCart className="size-5" />
+              {count > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
+                  {count}
+                </span>
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
 
+        {/* Secondary services bar */}
+        <div className="hidden border-t border-border/60 lg:block">
+          <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2">
+            {SECONDARY_LINKS.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <span className="ml-auto text-xs text-muted-foreground">
+              Genuine devices - Warranty-backed - Paystack secured
+            </span>
+          </div>
+        </div>
       </header>
 
       {/* Mobile menu */}
@@ -222,7 +245,7 @@ export function SiteHeader() {
                 Shop
               </Link>
               <Link
-                href={accountHref}
+                href={customerAccountHref}
                 onClick={() => setMobileOpen(false)}
                 className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium"
               >
@@ -231,8 +254,8 @@ export function SiteHeader() {
               </Link>
               <button
                 onClick={() => {
-                  setMobileOpen(false)
-                  setOpen(true)
+                  setMobileOpen(false);
+                  setOpen(true);
                 }}
                 className="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium"
               >
@@ -254,13 +277,13 @@ export function SiteHeader() {
               ))}
               <button
                 onClick={() => {
-                  setMobileOpen(false)
-                  router.push(accountHref)
+                  setMobileOpen(false);
+                  router.push(customerAccountHref);
                 }}
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted cursor-pointer"
               >
                 <User className="size-4" />
-                {accountHref === '/admin' ? 'Admin Panel' : accountHref.startsWith('/dashboard') ? 'My Account' : 'Sign In / Account'}
+                {customerAccountLabel}
               </button>
             </nav>
             <div className="mt-4 border-t pt-4">
@@ -286,5 +309,5 @@ export function SiteHeader() {
 
       <CartDrawer />
     </>
-  )
+  );
 }

@@ -5,12 +5,19 @@ import { supabase } from './supabase'
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
 export const ASSET_URL = API_URL.replace(/\/api$/, '')
 
-axios.interceptors.request.use((config) => {
+async function getCurrentAccessToken() {
+  if (typeof window === 'undefined') return null
+
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token || localStorage.getItem('token')
+}
+
+axios.interceptors.request.use(async (config) => {
   if (typeof config.url === 'string' && config.url.startsWith('http://localhost:5000/api')) {
     config.url = `${API_URL}${config.url.slice('http://localhost:5000/api'.length)}`
   }
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  const token = await getCurrentAccessToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -21,8 +28,8 @@ export const api = axios.create({
   baseURL: API_URL,
 })
 
-api.interceptors.request.use((config) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+api.interceptors.request.use(async (config) => {
+  const token = await getCurrentAccessToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }

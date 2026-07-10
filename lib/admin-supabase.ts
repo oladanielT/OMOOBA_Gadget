@@ -698,7 +698,7 @@ export async function getAdminCustomers() {
       tradeIns:TradeInRequest ( id ),
       studentProfiles:StudentProfile ( id, verificationStatus ),
       supportTickets:SupportTicket ( id, status ),
-      followUps:CustomerFollowUp ( id, status, dueAt )
+      followUps:CustomerFollowUp!CustomerFollowUp_customerId_fkey ( id, status, dueAt )
     `)
     .eq('role', 'CUSTOMER')
     .order('createdAt', { ascending: false })
@@ -802,7 +802,7 @@ export async function getAdminCustomerById(id: string) {
         status,
         createdAt
       ),
-      followUps:CustomerFollowUp (
+      followUps:CustomerFollowUp!CustomerFollowUp_customerId_fkey (
         id,
         title,
         note,

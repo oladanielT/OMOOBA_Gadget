@@ -124,7 +124,7 @@ export class UserController {
 
   static async updateAddress(req: AuthRequest, res: Response) {
     try {
-      const data = await UserService.updateAddress(req.user!.id, req.params.id, req.body)
+      const data = await UserService.updateAddress(req.user!.id, String(req.params.id), req.body)
       res.status(200).json({ success: true, data })
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message })
@@ -133,7 +133,7 @@ export class UserController {
 
   static async deleteAddress(req: AuthRequest, res: Response) {
     try {
-      await UserService.deleteAddress(req.user!.id, req.params.id)
+      await UserService.deleteAddress(req.user!.id, String(req.params.id))
       res.status(200).json({ success: true })
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message })
@@ -142,7 +142,7 @@ export class UserController {
 
   static async setDefaultAddress(req: AuthRequest, res: Response) {
     try {
-      const data = await UserService.setDefaultAddress(req.user!.id, req.params.id)
+      const data = await UserService.setDefaultAddress(req.user!.id, String(req.params.id))
       res.status(200).json({ success: true, data })
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message })

@@ -329,3 +329,27 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  @keyframes hero-shop-cta-float {
+    0%,
+    100% {
+      transform: translateY(0);
+      box-shadow: 0 18px 34px rgb(249 115 22 / 24%);
+    }
+    50% {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 44px rgb(249 115 22 / 34%);
+    }
+  }
+
+  .animate-hero-shop-cta {
+    animation: hero-shop-cta-float 2.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-hero-shop-cta {
+      animation: none;
+    }
+  }
+}

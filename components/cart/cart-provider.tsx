@@ -90,7 +90,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const token = localStorage.getItem('token')
       if (token) {
         // Sync with backend without blocking UI
-        syncCart(items).catch(console.error)
+        syncCart(items).catch((error) => {
+          if (error.response?.status !== 401) console.error(error)
+        })
       }
     } catch {
       // ignore
