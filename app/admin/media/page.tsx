@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import axios from 'axios'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, Upload, Trash2, Loader2, Image as ImageIcon, Link as LinkIcon, Copy } from 'lucide-react'
+import { deleteAdminMediaAsset, getAdminMediaAssets, uploadAdminMediaAsset } from '@/lib/admin-supabase'
 
 export default function MediaLibraryPage() {
   const [media, setMedia] = useState<any[]>([])
@@ -19,8 +19,7 @@ export default function MediaLibraryPage() {
 
   const fetchMedia = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/media')
-      setMedia(data.data || [])
+      setMedia(await getAdminMediaAssets())
     } catch (error) {
       console.error('Failed to fetch media', error)
     } finally {
@@ -33,15 +32,8 @@ export default function MediaLibraryPage() {
     if (!file) return
 
     setUploading(true)
-    const formData = new FormData()
-    formData.append('file', file)
-
     try {
-      await axios.post('http://localhost:5000/api/admin/media/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      })
+      await uploadAdminMediaAsset(file)
       fetchMedia()
     } catch (error) {
       console.error('Failed to upload media', error)
@@ -57,7 +49,7 @@ export default function MediaLibraryPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this file permanently?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/media/${id}`)
+      await deleteAdminMediaAsset(id)
       fetchMedia()
     } catch (error) {
       console.error('Failed to delete media', error)
@@ -73,8 +65,7 @@ export default function MediaLibraryPage() {
   }
 
   const handleCopy = (url: string) => {
-    const fullUrl = `http://localhost:5000${url}`
-    navigator.clipboard.writeText(fullUrl)
+    navigator.clipboard.writeText(url)
     alert('URL copied to clipboard!')
   }
 
@@ -123,7 +114,7 @@ export default function MediaLibraryPage() {
             <Card key={item.id} className="group overflow-hidden rounded-lg border transition-all hover:border-primary">
               <div className="relative aspect-square bg-muted">
                 <img 
-                  src={`http://localhost:5000${item.url}`} 
+                  src={item.url} 
                   alt={item.filename} 
                   className="h-full w-full object-cover"
                 />

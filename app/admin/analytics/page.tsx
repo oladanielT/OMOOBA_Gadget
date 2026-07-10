@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { Loader2, DollarSign, ShoppingCart, Users, Activity } from 'lucide-react'
 import { formatNaira } from '@/lib/products'
+import { getAdminAnalytics } from '@/lib/admin-supabase'
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<any>(null)
@@ -14,8 +14,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/admin/analytics')
-        setData(res.data.data)
+        setData(await getAdminAnalytics())
       } catch (error) {
         console.error('Failed to fetch analytics', error)
       } finally {
@@ -52,7 +51,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatNaira(data.totalRevenue)}</div>
-            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+            <p className="text-xs text-muted-foreground">{data.revenueChange} from last month</p>
           </CardContent>
         </Card>
         <Card>
@@ -62,7 +61,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{data.totalOrders}</div>
-            <p className="text-xs text-muted-foreground">+19% from last month</p>
+            <p className="text-xs text-muted-foreground">{data.ordersChange} from last month</p>
           </CardContent>
         </Card>
         <Card>
@@ -72,17 +71,17 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{data.totalCustomers}</div>
-            <p className="text-xs text-muted-foreground">+12% from last month</p>
+            <p className="text-xs text-muted-foreground">{data.customersChange} from last month</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Now</CardTitle>
+            <CardTitle className="text-sm font-medium">Open Orders</CardTitle>
             <Activity className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+573</div>
-            <p className="text-xs text-muted-foreground">+201 since last hour</p>
+            <div className="text-2xl font-bold">{data.openOrders}</div>
+            <p className="text-xs text-muted-foreground">{data.activeCustomers} active customers</p>
           </CardContent>
         </Card>
       </div>
@@ -133,20 +132,23 @@ export default function AnalyticsPage() {
         <Card className="col-span-3">
           <CardHeader>
             <CardTitle>Recent Sales</CardTitle>
-            <CardDescription>You made 265 sales this month.</CardDescription>
+            <CardDescription>{data.salesThisMonth} sales this month.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-8">
-              {/* Mock recent sales for visual completion */}
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex items-center">
+              {data.recentSales?.length > 0 ? data.recentSales.map((sale: any) => (
+                <div key={sale.id} className="flex items-center">
                   <div className="ml-4 space-y-1">
-                    <p className="text-sm font-medium leading-none">Customer {i}</p>
-                    <p className="text-sm text-muted-foreground">customer{i}@email.com</p>
+                    <p className="text-sm font-medium leading-none">{sale.customerName}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {sale.customerEmail} · {new Date(sale.createdAt).toLocaleDateString()}
+                    </p>
                   </div>
-                  <div className="ml-auto font-medium">+{formatNaira(Math.floor(Math.random() * 500000))}</div>
+                  <div className="ml-auto font-medium">+{formatNaira(sale.total)}</div>
                 </div>
-              ))}
+              )) : (
+                <div className="text-sm text-muted-foreground">No recent sales yet.</div>
+              )}
             </div>
           </CardContent>
         </Card>

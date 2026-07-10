@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +10,7 @@ import {
   Edit, Trash2, Eye, EyeOff
 } from 'lucide-react'
 import { formatNaira } from '@/lib/products'
+import { deleteAdminProduct, getAdminProducts } from '@/lib/admin-supabase'
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([])
@@ -23,10 +23,7 @@ export default function AdminProductsPage() {
 
   const fetchProducts = async () => {
     try {
-      // The API currently expects 'status=ACTIVE' by default, but in admin we want ALL products.
-      // We will just fetch the API as is for now, but pass admin=true if supported later.
-      const { data } = await axios.get('http://localhost:5000/api/products?limit=50')
-      setProducts(data.data)
+      setProducts(await getAdminProducts())
     } catch (error) {
       console.error('Failed to fetch products', error)
     } finally {
@@ -37,7 +34,7 @@ export default function AdminProductsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this product?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/products/${id}`)
+      await deleteAdminProduct(id)
       fetchProducts()
     } catch (error) {
       console.error('Failed to delete product', error)
@@ -112,7 +109,7 @@ export default function AdminProductsPage() {
                       <div className="flex items-center gap-3">
                         <div className="size-10 rounded-md bg-muted flex items-center justify-center overflow-hidden">
                           {product.images && product.images[0] ? (
-                            <img src={product.images[0].url} alt={product.name} className="h-full w-full object-cover" />
+                            <img src={product.images[0].imageUrl} alt={product.name} className="h-full w-full object-cover" />
                           ) : (
                             <span className="text-xs text-muted-foreground">No img</span>
                           )}

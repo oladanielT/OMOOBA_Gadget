@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, Save, Loader2 } from 'lucide-react'
+import { getAdminInventory, updateAdminInventory } from '@/lib/admin-supabase'
 
 export default function InventoryPage() {
   const [inventory, setInventory] = useState<any[]>([])
@@ -19,8 +19,7 @@ export default function InventoryPage() {
 
   const fetchInventory = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/inventory')
-      setInventory(data.data || [])
+      setInventory(await getAdminInventory())
     } catch (error) {
       console.error('Failed to fetch inventory', error)
     } finally {
@@ -52,7 +51,7 @@ export default function InventoryPage() {
 
     setSaving(true)
     try {
-      await axios.put('http://localhost:5000/api/admin/inventory', { updates })
+      await updateAdminInventory(updates)
       setChanges({})
       alert('Inventory updated successfully!')
       fetchInventory()

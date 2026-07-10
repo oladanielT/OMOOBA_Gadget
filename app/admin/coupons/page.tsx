@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatNaira } from '@/lib/products'
+import { createAdminCoupon, deleteAdminCoupon, getAdminCoupons } from '@/lib/admin-supabase'
 
 export default function CouponsPage() {
   const [coupons, setCoupons] = useState<any[]>([])
@@ -37,8 +37,7 @@ export default function CouponsPage() {
 
   const fetchCoupons = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/coupons')
-      setCoupons(data.data || [])
+      setCoupons(await getAdminCoupons())
     } catch (error) {
       console.error('Failed to fetch coupons', error)
     } finally {
@@ -50,12 +49,7 @@ export default function CouponsPage() {
     e.preventDefault()
     setSaving(true)
     try {
-      await axios.post('http://localhost:5000/api/admin/coupons', {
-        ...formData,
-        discountValue: Number(formData.discountValue),
-        minOrderValue: formData.minOrderValue ? Number(formData.minOrderValue) : null,
-        maxUsage: formData.maxUsage ? Number(formData.maxUsage) : null
-      })
+      await createAdminCoupon(formData)
       setOpen(false)
       fetchCoupons()
     } catch (error) {
@@ -69,7 +63,7 @@ export default function CouponsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this coupon?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/coupons/${id}`)
+      await deleteAdminCoupon(id)
       fetchCoupons()
     } catch (error) {
       console.error('Failed to delete coupon', error)

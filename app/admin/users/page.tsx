@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, ShieldAlert, Ban, Trash2, CheckCircle } from 'lucide-react'
+import { deleteAdminUser, getAdminUsers, updateAdminUserRole, updateAdminUserStatus } from '@/lib/admin-supabase'
 
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([])
@@ -17,8 +17,7 @@ export default function UsersPage() {
 
   const fetchUsers = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/users')
-      setUsers(data.data || [])
+      setUsers(await getAdminUsers())
     } catch (error) {
       console.error('Failed to fetch users', error)
     } finally {
@@ -28,7 +27,7 @@ export default function UsersPage() {
 
   const handleUpdateRole = async (id: string, role: string) => {
     try {
-      await axios.put(`http://localhost:5000/api/admin/users/${id}/role`, { role })
+      await updateAdminUserRole(id, role)
       fetchUsers()
     } catch (error) {
       console.error('Failed to update role', error)
@@ -37,7 +36,7 @@ export default function UsersPage() {
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
-      await axios.put(`http://localhost:5000/api/admin/users/${id}/status`, { status })
+      await updateAdminUserStatus(id, status)
       fetchUsers()
     } catch (error) {
       console.error('Failed to update status', error)
@@ -47,7 +46,7 @@ export default function UsersPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to permanently delete this user?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/users/${id}`)
+      await deleteAdminUser(id)
       fetchUsers()
     } catch (error) {
       console.error('Failed to delete user', error)

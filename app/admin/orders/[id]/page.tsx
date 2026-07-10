@@ -1,13 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { useParams, useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Loader2, Package, Truck, CheckCircle } from 'lucide-react'
 import { formatNaira } from '@/lib/products'
 import Link from 'next/link'
+import { getAdminOrderById, updateAdminOrderStatus } from '@/lib/admin-supabase'
 
 export default function OrderDetailsPage() {
   const { id } = useParams()
@@ -22,8 +22,7 @@ export default function OrderDetailsPage() {
 
   const fetchOrder = async () => {
     try {
-      const { data } = await axios.get(`http://localhost:5000/api/admin/orders/${id}`)
-      setOrder(data.data)
+      setOrder(await getAdminOrderById(String(id)))
     } catch (error) {
       console.error('Failed to fetch order', error)
     } finally {
@@ -34,7 +33,7 @@ export default function OrderDetailsPage() {
   const handleStatusChange = async (status: string) => {
     setUpdating(true)
     try {
-      await axios.put(`http://localhost:5000/api/admin/orders/${id}/status`, { status })
+      await updateAdminOrderStatus(String(id), status)
       await fetchOrder()
     } catch (error) {
       console.error('Failed to update status', error)
@@ -98,7 +97,7 @@ export default function OrderDetailsPage() {
                       <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
                     </div>
                   </div>
-                  <div className="font-medium">{formatNaira(Number(item.price) * item.quantity)}</div>
+                  <div className="font-medium">{formatNaira(Number(item.unitPrice) * item.quantity)}</div>
                 </div>
               ))}
             </div>

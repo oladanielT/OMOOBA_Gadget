@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { formatNaira } from '@/lib/products'
+import { getAdminRepairs, updateAdminRepair } from '@/lib/admin-supabase'
 
 export default function RepairsPage() {
   const [repairs, setRepairs] = useState<any[]>([])
@@ -32,8 +32,7 @@ export default function RepairsPage() {
 
   const fetchRepairs = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/repairs')
-      setRepairs(data.data || [])
+      setRepairs(await getAdminRepairs())
     } catch (error) {
       console.error('Failed to fetch repairs', error)
     } finally {
@@ -55,7 +54,7 @@ export default function RepairsPage() {
     e.preventDefault()
     if (!activeRepair) return
     try {
-      await axios.put(`http://localhost:5000/api/admin/repairs/${activeRepair.id}`, {
+      await updateAdminRepair(activeRepair.id, {
         status: updateData.status,
         estimatedCost: updateData.estimatedCost ? Number(updateData.estimatedCost) : null,
         assignedTechnician: updateData.assignedTechnician

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { deleteAdminBrand, getAdminBrands, saveAdminBrand } from '@/lib/admin-supabase'
 
 export default function BrandsPage() {
   const [brands, setBrands] = useState<any[]>([])
@@ -28,8 +28,7 @@ export default function BrandsPage() {
 
   const fetchBrands = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/brands')
-      setBrands(data.data || [])
+      setBrands(await getAdminBrands())
     } catch (error) {
       console.error('Failed to fetch brands', error)
     } finally {
@@ -51,9 +50,9 @@ export default function BrandsPage() {
     setSaving(true)
     try {
       if (formData.id) {
-        await axios.put(`http://localhost:5000/api/admin/brands/${formData.id}`, formData)
+        await saveAdminBrand(formData)
       } else {
-        await axios.post('http://localhost:5000/api/admin/brands', formData)
+        await saveAdminBrand(formData)
       }
       setOpen(false)
       fetchBrands()
@@ -73,7 +72,7 @@ export default function BrandsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this brand?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/brands/${id}`)
+      await deleteAdminBrand(id)
       fetchBrands()
     } catch (error) {
       console.error('Failed to delete', error)

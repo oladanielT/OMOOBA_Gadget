@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, CheckCircle, XCircle, Trash2, Star } from 'lucide-react'
+import { deleteAdminReview, getAdminReviews, updateAdminReviewStatus } from '@/lib/admin-supabase'
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<any[]>([])
@@ -17,8 +17,7 @@ export default function ReviewsPage() {
 
   const fetchReviews = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/reviews')
-      setReviews(data.data || [])
+      setReviews(await getAdminReviews())
     } catch (error) {
       console.error('Failed to fetch reviews', error)
     } finally {
@@ -28,7 +27,7 @@ export default function ReviewsPage() {
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
-      await axios.put(`http://localhost:5000/api/admin/reviews/${id}/status`, { status })
+      await updateAdminReviewStatus(id, status)
       fetchReviews()
     } catch (error) {
       console.error('Failed to update review status', error)
@@ -39,7 +38,7 @@ export default function ReviewsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this review permanently?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/reviews/${id}`)
+      await deleteAdminReview(id)
       fetchReviews()
     } catch (error) {
       console.error('Failed to delete review', error)

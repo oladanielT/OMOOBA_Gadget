@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { formatNaira } from '@/lib/products'
+import { getAdminTradeIns, updateAdminTradeIn } from '@/lib/admin-supabase'
 
 export default function TradeInPage() {
   const [tradeIns, setTradeIns] = useState<any[]>([])
@@ -31,8 +31,7 @@ export default function TradeInPage() {
 
   const fetchTradeIns = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/trade-ins')
-      setTradeIns(data.data || [])
+      setTradeIns(await getAdminTradeIns())
     } catch (error) {
       console.error('Failed to fetch trade-ins', error)
     } finally {
@@ -53,7 +52,7 @@ export default function TradeInPage() {
     e.preventDefault()
     if (!activeTradeIn) return
     try {
-      await axios.put(`http://localhost:5000/api/admin/trade-ins/${activeTradeIn.id}`, {
+      await updateAdminTradeIn(activeTradeIn.id, {
         status: updateData.status,
         estimatedValue: updateData.estimatedValue ? Number(updateData.estimatedValue) : null
       })

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, Filter, Eye } from 'lucide-react'
 import { formatNaira } from '@/lib/products'
+import { getAdminOrders } from '@/lib/admin-supabase'
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([])
@@ -15,8 +15,7 @@ export default function OrdersPage() {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/admin/orders')
-        setOrders(data.data || [])
+        setOrders(await getAdminOrders())
       } catch (error) {
         console.error('Failed to fetch orders', error)
       } finally {

@@ -1,21 +1,15 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { 
   Image as ImageIcon, Plus, GripVertical, 
-  Trash2, Eye, EyeOff, Save, Link as LinkIcon
+  Trash2, Eye, EyeOff, Link as LinkIcon
 } from 'lucide-react'
-
-// Mock initial data
-const INITIAL_BANNERS = [
-  { id: '1', title: 'iPhone 15 Pro', subtitle: 'Titanium. So strong. So light.', status: 'PUBLISHED', priority: 1, image: '' },
-  { id: '2', title: 'MacBook Air M3', subtitle: 'Lean. Mean. M3 machine.', status: 'DRAFT', priority: 2, image: '' },
-]
+import { createAdminBanner, deleteAdminBanner, getAdminBanners, updateAdminBanner } from '@/lib/admin-supabase'
 
 const INITIAL_SECTIONS = [
   { id: 'sec-1', title: 'Featured Products', type: 'product_grid', active: true, order: 1 },
@@ -27,8 +21,7 @@ const INITIAL_SECTIONS = [
 export default function HomepageBuilderPage() {
   const [activeTab, setActiveTab] = useState('banners')
   const [banners, setBanners] = useState<any[]>([])
-  const [sections, setSections] = useState(INITIAL_SECTIONS)
-  const [loading, setLoading] = useState(true)
+  const [sections] = useState(INITIAL_SECTIONS)
 
   useEffect(() => {
     fetchBanners()
@@ -36,19 +29,16 @@ export default function HomepageBuilderPage() {
 
   const fetchBanners = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/banners')
-      setBanners(data.data || [])
+      setBanners(await getAdminBanners())
     } catch (error) {
       console.error('Failed to fetch banners', error)
-    } finally {
-      setLoading(false)
     }
   }
 
   const handleAddBanner = async () => {
     try {
       const newBanner = { title: 'New Banner', imageUrl: '', status: 'DRAFT', priority: banners.length + 1 }
-      await axios.post('http://localhost:5000/api/admin/banners', newBanner)
+      await createAdminBanner(newBanner)
       fetchBanners()
     } catch (error) {
       console.error('Failed to create banner', error)
@@ -57,7 +47,7 @@ export default function HomepageBuilderPage() {
 
   const handleUpdateBanner = async (id: string, updates: any) => {
     try {
-      await axios.put(`http://localhost:5000/api/admin/banners/${id}`, updates)
+      await updateAdminBanner(id, updates)
       fetchBanners()
     } catch (error) {
       console.error('Failed to update banner', error)
@@ -67,7 +57,7 @@ export default function HomepageBuilderPage() {
   const handleDeleteBanner = async (id: string) => {
     if(!confirm('Delete this banner?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/admin/banners/${id}`)
+      await deleteAdminBanner(id)
       fetchBanners()
     } catch (error) {
       console.error('Failed to delete banner', error)

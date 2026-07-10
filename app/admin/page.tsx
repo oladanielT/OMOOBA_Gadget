@@ -1,24 +1,27 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import axios from 'axios'
 import { formatNaira } from '@/lib/products'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { 
   ArrowUpRight, ArrowDownRight, Package, Users, 
   ShoppingCart, Wrench, AlertTriangle
 } from 'lucide-react'
+import { getAdminDashboardData } from '@/lib/admin-supabase'
 
 export default function AdminDashboardPage() {
   const [kpis, setKpis] = useState<any[]>([])
   const [lowStock, setLowStock] = useState<any[]>([])
   const [recentOrders, setRecentOrders] = useState<any[]>([])
+  const [revenueByMonth, setRevenueByMonth] = useState<any[]>([])
+  const [repairQueue, setRepairQueue] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/admin/dashboard')
+        const data = await getAdminDashboardData()
         
         // Map icon components to the returned kpis based on title
         const formattedKpis = data.kpis.map((kpi: any) => {
@@ -32,6 +35,8 @@ export default function AdminDashboardPage() {
         setKpis(formattedKpis)
         setLowStock(data.lowStock)
         setRecentOrders(data.recentOrders)
+        setRevenueByMonth(data.revenueByMonth)
+        setRepairQueue(data.repairQueue)
       } catch (error) {
         console.error('Failed to fetch dashboard data', error)
       } finally {
@@ -66,14 +71,42 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        {/* Revenue Chart Placeholder */}
         <Card className="col-span-4">
           <CardHeader>
             <CardTitle>Revenue Overview</CardTitle>
           </CardHeader>
           <CardContent className="pl-2">
-            <div className="flex h-[300px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
-              Chart implementation goes here
+            <div className="h-[300px] w-full">
+              {revenueByMonth.some((month) => month.total > 0) ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueByMonth}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      stroke="#888888"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke="#888888"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(value) => `₦${Number(value).toLocaleString()}`}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(0,0,0,0.05)' }}
+                      formatter={(value) => formatNaira(Number(value))}
+                    />
+                    <Bar dataKey="total" fill="currentColor" radius={[4, 4, 0, 0]} className="fill-primary" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
+                  No revenue data yet.
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -89,7 +122,9 @@ export default function AdminDashboardPage() {
                 <div key={order.id} className="flex items-center">
                   <div className="ml-4 space-y-1">
                     <p className="text-sm font-medium leading-none">Order #{order.orderNumber}</p>
-                    <p className="text-sm text-muted-foreground">{order.customerEmail}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {order.customerEmail} · {new Date(order.createdAt).toLocaleDateString()}
+                    </p>
                   </div>
                   <div className="ml-auto font-medium tabular-nums">{formatNaira(order.total)}</div>
                 </div>
@@ -137,22 +172,14 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Incoming</span>
-                <span className="font-bold">12</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Diagnosing</span>
-                <span className="font-bold">8</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Repairing</span>
-                <span className="font-bold text-amber-600">15</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Ready for Pickup</span>
-                <span className="font-bold text-green-600">5</span>
-              </div>
+              {repairQueue.map((item) => (
+                <div key={item.status} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">{item.label}</span>
+                  <span className={`font-bold ${item.status === 'REPAIRING' ? 'text-amber-600' : item.status === 'COMPLETED' ? 'text-green-600' : ''}`}>
+                    {item.count}
+                  </span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

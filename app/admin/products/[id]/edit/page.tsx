@@ -1,20 +1,32 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import axios from 'axios'
 import { ArrowLeft, Upload, Save, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  deleteAdminProductImage,
+  getAdminBrands,
+  getAdminCategories,
+  getAdminProductById,
+  updateAdminProduct,
+  uploadAdminProductImage,
+} from '@/lib/admin-supabase'
 
 export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [fetching, setFetching] = useState(true)
+  const [uploadingImages, setUploadingImages] = useState(false)
+  const [categories, setCategories] = useState<any[]>([])
+  const [brands, setBrands] = useState<any[]>([])
+  const [images, setImages] = useState<any[]>([])
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
@@ -42,8 +54,14 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const { data } = await axios.get(`http://localhost:5000/api/products/id/${id}`)
-        const product = data.data
+        const [product, categoryData, brandData] = await Promise.all([
+          getAdminProductById(id),
+          getAdminCategories(),
+          getAdminBrands(),
+        ])
+        setCategories(categoryData)
+        setBrands(brandData)
+        setImages([...(product.images || [])].sort((a: any, b: any) => (a.displayOrder || 0) - (b.displayOrder || 0)))
         setFormData({
           name: product.name || '',
           slug: product.slug || '',
@@ -97,7 +115,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
         compareAtPrice: formData.compareAtPrice ? parseFloat(formData.compareAtPrice) : null,
       }
       
-      await axios.put(`http://localhost:5000/api/products/${id}`, payload)
+      await updateAdminProduct(id, payload)
       router.push('/admin/products')
       router.refresh()
     } catch (error) {
@@ -105,6 +123,35 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
       alert('Failed to update product. Check console.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || [])
+    if (files.length === 0) return
+
+    setUploadingImages(true)
+    try {
+      const uploadedImages = await Promise.all(files.map((file) => uploadAdminProductImage(id, file, formData.name)))
+      setImages((current) => [...current, ...uploadedImages])
+    } catch (error) {
+      console.error('Failed to upload product images:', error)
+      alert('Failed to upload product images.')
+    } finally {
+      setUploadingImages(false)
+      if (imageInputRef.current) imageInputRef.current.value = ''
+    }
+  }
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (!confirm('Remove this product image?')) return
+
+    try {
+      await deleteAdminProductImage(imageId)
+      setImages((current) => current.filter((image) => image.id !== imageId))
+    } catch (error) {
+      console.error('Failed to remove product image:', error)
+      alert('Failed to remove product image.')
     }
   }
 
@@ -316,19 +363,33 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="categoryId">Category ID</Label>
-                <Input 
-                  id="categoryId" 
-                  value={formData.categoryId || ''} 
+                <select
+                  id="categoryId"
+                  required
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={formData.categoryId}
                   onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
-                />
+                >
+                  <option value="">Select category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </select>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="brandId">Brand ID</Label>
-                <Input 
-                  id="brandId" 
-                  value={formData.brandId || ''} 
+                <select
+                  id="brandId"
+                  required
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={formData.brandId}
                   onChange={(e) => setFormData({...formData, brandId: e.target.value})}
-                />
+                >
+                  <option value="">Select brand</option>
+                  {brands.map((brand) => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
+                </select>
               </div>
             </CardContent>
           </Card>
@@ -337,11 +398,48 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             <CardHeader>
               <CardTitle>Product Images</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
-                <Upload className="mb-2 size-8 text-muted-foreground" />
-                <p className="text-sm font-medium">Click to upload images</p>
-                <p className="text-xs text-muted-foreground mt-1">SVG, PNG, JPG or GIF</p>
+            <CardContent className="space-y-4">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+              <button
+                type="button"
+                className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={uploadingImages}
+              >
+                {uploadingImages ? (
+                  <Loader2 className="mb-2 size-8 animate-spin text-muted-foreground" />
+                ) : (
+                  <Upload className="mb-2 size-8 text-muted-foreground" />
+                )}
+                <p className="text-sm font-medium">{uploadingImages ? 'Uploading images...' : 'Click to upload images'}</p>
+                <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, GIF or WebP. Stored as compressed WebP.</p>
+              </button>
+              {images.length > 0 && (
+                <div className="grid grid-cols-2 gap-3">
+                  {images.map((image) => (
+                    <div key={image.id} className="group relative aspect-square overflow-hidden rounded-md border bg-muted">
+                      <img src={image.imageUrl} alt={image.altText || formData.name} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-md bg-background/90 text-destructive opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+                        onClick={() => handleDeleteImage(image.id)}
+                        aria-label="Remove image"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="text-xs text-muted-foreground">
+                {images.length} image{images.length === 1 ? '' : 's'} attached to this product.
               </div>
             </CardContent>
           </Card>

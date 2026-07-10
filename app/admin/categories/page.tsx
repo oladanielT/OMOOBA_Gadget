@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import axios from 'axios'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { deleteAdminCategory, getAdminCategories, saveAdminCategory } from '@/lib/admin-supabase'
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<any[]>([])
@@ -28,8 +28,7 @@ export default function CategoriesPage() {
 
   const fetchCategories = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/categories')
-      setCategories(data.data || [])
+      setCategories(await getAdminCategories())
     } catch (error) {
       console.error('Failed to fetch categories', error)
     } finally {
@@ -51,9 +50,9 @@ export default function CategoriesPage() {
     setSaving(true)
     try {
       if (formData.id) {
-        await axios.put(`http://localhost:5000/api/admin/categories/${formData.id}`, formData)
+        await saveAdminCategory(formData)
       } else {
-        await axios.post('http://localhost:5000/api/admin/categories', formData)
+        await saveAdminCategory(formData)
       }
       setOpen(false)
       fetchCategories()
@@ -73,7 +72,7 @@ export default function CategoriesPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this category?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/admin/categories/${id}`)
+      await deleteAdminCategory(id)
       fetchCategories()
     } catch (error) {
       console.error('Failed to delete', error)
