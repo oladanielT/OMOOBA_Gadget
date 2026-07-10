@@ -8,9 +8,10 @@ import {
   LayoutDashboard, ShoppingCart, Users, Package, Wrench, 
   RefreshCw, Tag, Image as ImageIcon, BarChart3, Settings, 
   Bell, Shield, Search, Menu, X, Box, Folders, Award, 
-  MessageSquare, LayoutTemplate, FileText
+  MessageSquare, LayoutTemplate, FileText, LogOut
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { clearSupabaseSession } from '@/lib/auth'
 
 const SIDEBAR_GROUPS = [
   {
@@ -72,6 +73,14 @@ const SIDEBAR_GROUPS = [
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
+  const router = useRouter()
+
+  const handleLogout = async () => {
+    await clearSupabaseSession()
+    onNavigate?.()
+    router.push('/login')
+    router.refresh()
+  }
 
   return (
     <div className="flex h-full flex-col overflow-y-auto border-r bg-muted/20 px-4 py-6">
@@ -111,6 +120,16 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
+      <div className="mt-6 border-t pt-4">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+        >
+          <LogOut className="size-4" />
+          Logout
+        </button>
+      </div>
     </div>
   )
 }
