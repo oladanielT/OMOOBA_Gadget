@@ -13,6 +13,8 @@ export type AppUser = {
   emailVerified: boolean
 }
 
+const AUTH_STATE_EVENT = 'omooba-auth-changed'
+
 export function isAdminUser(user: Pick<AppUser, 'role'> | null | undefined) {
   return user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
 }
@@ -79,8 +81,18 @@ export async function persistSupabaseSession(session: Session) {
 
   localStorage.setItem('token', session.access_token)
   localStorage.setItem('user', JSON.stringify(profile))
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_STATE_EVENT))
+  }
 
   return profile
+}
+
+export function saveStoredAppUser(profile: AppUser) {
+  localStorage.setItem('user', JSON.stringify(profile))
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_STATE_EVENT))
+  }
 }
 
 export function getStoredAppUser() {
@@ -145,4 +157,7 @@ export async function clearSupabaseSession() {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
   await supabase.auth.signOut()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_STATE_EVENT))
+  }
 }

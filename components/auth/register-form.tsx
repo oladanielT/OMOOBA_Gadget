@@ -168,6 +168,14 @@ export function RegisterForm() {
             
             {error && <p className="text-sm font-medium text-destructive">{error}</p>}
             {successMessage && <p className="text-sm font-medium text-primary">{successMessage}</p>}
+            {successMessage && (
+              <p className="text-xs text-muted-foreground">
+                Need a fresh verification link?{' '}
+                <Link href="/verify-email" className="font-medium text-primary hover:underline">
+                  Open the verification page
+                </Link>
+              </p>
+            )}
 
             <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? 'Creating account...' : 'Create account'}

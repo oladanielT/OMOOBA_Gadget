@@ -150,6 +150,16 @@ export function LoginForm() {
             <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? 'Signing in...' : 'Sign In'}
             </Button>
+
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
+              <Link href="/verify-email" className="hover:text-foreground">
+                Resend verification
+              </Link>
+              <span aria-hidden="true">•</span>
+              <Link href="/forgot-password" className="hover:text-foreground">
+                Recover password
+              </Link>
+            </div>
           </div>
         </form>
 

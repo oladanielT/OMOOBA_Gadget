@@ -1,12 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { getPostAuthRedirect, persistSupabaseSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
+function resolveRedirectPath(next: string | null) {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) {
+    return null
+  }
+
+  return next
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -24,10 +33,11 @@ export default function AuthCallbackPage() {
       }
 
       try {
-        let redirectTo = '/dashboard'
+        const next = resolveRedirectPath(searchParams.get('next'))
+        let redirectTo = next || '/dashboard'
         try {
           const profile = await persistSupabaseSession(data.session)
-          redirectTo = getPostAuthRedirect(profile)
+          redirectTo = next || getPostAuthRedirect(profile)
         } catch {
           // Profile sync may fail due to race with onAuthStateChange; auth session is still valid.
         }
@@ -38,7 +48,7 @@ export default function AuthCallbackPage() {
     }
 
     finishSignIn()
-  }, [router])
+  }, [router, searchParams])
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
