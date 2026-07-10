@@ -1,6 +1,86 @@
 import prisma from '../database/prisma'
 
 export class UserService {
+  static async getProfile(userId: string) {
+    const profile = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        avatar: true,
+        role: true,
+        status: true,
+        emailVerified: true,
+        lastLogin: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    })
+
+    if (!profile) {
+      throw new Error('User profile not found')
+    }
+
+    return profile
+  }
+
+  static async updateProfile(userId: string, data: any) {
+    const current = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        avatar: true,
+      },
+    })
+
+    if (!current) {
+      throw new Error('User profile not found')
+    }
+
+    const firstName = String(data.firstName ?? current.firstName).trim()
+    const lastName = String(data.lastName ?? current.lastName).trim()
+    const phoneValue = data.phone === '' || data.phone == null ? null : String(data.phone).trim()
+    const avatarValue = data.avatar === '' || data.avatar == null ? null : String(data.avatar).trim()
+
+    if (firstName.length < 2) {
+      throw new Error('First name is required')
+    }
+
+    if (lastName.length < 2) {
+      throw new Error('Last name is required')
+    }
+
+    return prisma.user.update({
+      where: { id: userId },
+      data: {
+        firstName,
+        lastName,
+        phone: phoneValue,
+        avatar: avatarValue,
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        avatar: true,
+        role: true,
+        status: true,
+        emailVerified: true,
+        lastLogin: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    })
+  }
+
   static async getDashboardData(userId: string) {
     const [ordersCount, repairsCount, wishlistCount, recentOrders] = await Promise.all([
       prisma.order.count({ where: { customerId: userId } }),

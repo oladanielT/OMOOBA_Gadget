@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { getStoredAppUser } from '@/lib/auth'
+import { Button } from '@/components/ui/button'
 import { formatNaira } from '@/lib/products'
 
 export default function DashboardOverviewPage() {
@@ -84,9 +86,27 @@ export default function DashboardOverviewPage() {
     return <div className="py-20 text-center">Failed to load dashboard. Please try again.</div>
   }
 
+  const currentUser = getStoredAppUser()
+
   return (
     <div className="space-y-6">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">Overview</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight">Overview</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Keep track of your orders, repairs, and saved items.
+          </p>
+        </div>
+        <Button variant="outline" render={<Link href="/dashboard/settings" />}>
+          Account settings
+        </Button>
+      </div>
+
+      {currentUser && !currentUser.emailVerified && (
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
+          Your email is not verified yet. Open account settings to resend the verification email.
+        </div>
+      )}
       
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {/* Quick Stats */}

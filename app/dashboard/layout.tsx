@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
-import { Package, User, Heart, Wrench, LogOut, MapPin } from 'lucide-react'
+import { Package, User, Heart, Wrench, LogOut, MapPin, Settings } from 'lucide-react'
 import { clearSupabaseSession, ensureSupabaseSession, getPostAuthRedirect, getStoredAppUser } from '@/lib/auth'
 
 const DASHBOARD_LINKS = [
@@ -13,6 +13,7 @@ const DASHBOARD_LINKS = [
   { href: '/dashboard/wishlist', label: 'Saved Items', icon: Heart },
   { href: '/dashboard/repairs', label: 'Repair Status', icon: Wrench },
   { href: '/dashboard/addresses', label: 'Address Book', icon: MapPin },
+  { href: '/dashboard/settings', label: 'Account Settings', icon: Settings },
 ]
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

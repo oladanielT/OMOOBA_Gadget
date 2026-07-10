@@ -134,6 +134,21 @@ export async function getDashboardData() {
   return data
 }
 
+export async function getProfile() {
+  const { data } = await api.get('/user/profile', { headers: getAuthHeaders() })
+  return data
+}
+
+export async function updateProfile(payload: {
+  firstName: string
+  lastName: string
+  phone?: string | null
+  avatar?: string | null
+}) {
+  const { data } = await api.patch('/user/profile', payload, { headers: getAuthHeaders() })
+  return data
+}
+
 export async function getOrders() {
   const { data } = await api.get('/user/orders', { headers: getAuthHeaders() })
   return data

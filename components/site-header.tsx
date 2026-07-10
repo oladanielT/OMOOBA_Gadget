@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useCart } from '@/components/cart/cart-provider'
 import { CartDrawer } from '@/components/cart/cart-drawer'
 import { getCategories } from '@/lib/api'
-import { getPostAuthRedirect, getStoredAppUser, persistSupabaseSession } from '@/lib/auth'
+import { getStoredAppUser, isAdminUser, persistSupabaseSession } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { SearchDialog } from '@/components/search-dialog'
 import { supabase } from '@/lib/supabase'
@@ -30,24 +30,30 @@ export function SiteHeader() {
     
     // Initial client-side check from local storage
     const storedUser = getStoredAppUser()
-    setAccountHref(storedUser ? getPostAuthRedirect(storedUser) : '/login')
+    setAccountHref(
+      storedUser
+        ? isAdminUser(storedUser)
+          ? '/admin'
+          : '/dashboard/settings'
+        : '/login',
+    )
 
     // Listen to real-time auth state changes to keep the link in sync
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session) {
         try {
           const profile = await persistSupabaseSession(session)
-          setAccountHref(getPostAuthRedirect(profile))
+          setAccountHref(isAdminUser(profile) ? '/admin' : '/dashboard/settings')
         } catch {
           // Profile DB call may fail (e.g. race with login form's own persist call);
           // the auth session itself is still valid so treat user as signed in.
           const storedUser = getStoredAppUser()
-          setAccountHref(storedUser ? getPostAuthRedirect(storedUser) : '/dashboard')
+          setAccountHref(storedUser ? (isAdminUser(storedUser) ? '/admin' : '/dashboard/settings') : '/dashboard/settings')
         }
       } else {
         // Only set to /login if we don't have a stored app user profile in localStorage
         const storedUser = getStoredAppUser()
-        setAccountHref(storedUser ? getPostAuthRedirect(storedUser) : '/login')
+        setAccountHref(storedUser ? (isAdminUser(storedUser) ? '/admin' : '/dashboard/settings') : '/login')
       }
     })
 
@@ -58,7 +64,13 @@ export function SiteHeader() {
 
   useEffect(() => {
     const storedUser = getStoredAppUser()
-    setAccountHref(localStorage.getItem('token') && storedUser ? getPostAuthRedirect(storedUser) : '/login')
+    setAccountHref(
+      localStorage.getItem('token') && storedUser
+        ? isAdminUser(storedUser)
+          ? '/admin'
+          : '/dashboard/settings'
+        : '/login',
+    )
   }, [])
 
   useEffect(() => {
@@ -248,7 +260,7 @@ export function SiteHeader() {
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted cursor-pointer"
               >
                 <User className="size-4" />
-                {accountHref === '/admin' ? 'Admin Panel' : accountHref === '/dashboard' ? 'My Dashboard' : 'Sign In / Account'}
+                {accountHref === '/admin' ? 'Admin Panel' : accountHref.startsWith('/dashboard') ? 'My Account' : 'Sign In / Account'}
               </button>
             </nav>
             <div className="mt-4 border-t pt-4">

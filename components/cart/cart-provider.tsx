@@ -40,6 +40,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
+
     async function initCart() {
       try {
         const token = localStorage.getItem('token')
@@ -47,6 +49,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           // Logged in user: load from backend
           const response = await getCart()
           if (response.success && response.data.items) {
+            if (cancelled) return
             setItems(response.data.items.map((i: any) => ({
               productId: i.productId,
               quantity: i.quantity,
@@ -62,9 +65,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const raw = localStorage.getItem(STORAGE_KEY)
         if (raw) setItems(JSON.parse(raw))
       }
+      if (cancelled) return
       setHydrated(true)
     }
+
     initCart()
+
+    const handleAuthStateChange = () => {
+      initCart()
+    }
+
+    window.addEventListener('omooba-auth-changed', handleAuthStateChange)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('omooba-auth-changed', handleAuthStateChange)
+    }
   }, [])
 
   useEffect(() => {

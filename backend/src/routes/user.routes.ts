@@ -23,6 +23,8 @@ const router = Router()
 
 router.use(authenticate)
 
+router.get('/profile', UserController.getProfile)
+router.patch('/profile', UserController.updateProfile)
 router.get('/dashboard', UserController.getDashboard)
 router.get('/orders', UserController.getOrders)
 router.get('/wishlist', UserController.getWishlist)

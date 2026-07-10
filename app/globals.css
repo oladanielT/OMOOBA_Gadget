@@ -213,15 +213,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/*
-  Color system
-  ------------
-  Primary hue:   ~45  (vivid amber/orange)  -> primary, chart-1, chart-4
-  Accent hue:    ~195 (deep teal, contrast) -> accent, chart-2, chart-3
-  Neutral hue:   ~70  (warm, low-chroma)    -> background, card, muted, border
-  Same two hues are reused in light + dark, only lightness/chroma shift.
-*/
-
 :root {
   color-scheme: light;
   --background: oklch(0.985 0.005 85);
