@@ -33,6 +33,20 @@ type UploadedMediaAsset = {
   createdAt: string
 }
 
+type StudentDealFormData = {
+  title: string
+  slug: string
+  description?: string
+  discountType: string
+  discountValue: string | number
+  eligibility: string
+  productId?: string | null
+  categoryId?: string | null
+  validFrom: string
+  validTo?: string | null
+  status: string
+}
+
 function toNullableNumber(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') return null
   return Number(value)
@@ -140,6 +154,90 @@ export async function updateAdminProduct(id: string, data: ProductFormData) {
 
 export async function deleteAdminProduct(id: string) {
   const { error } = await supabase.from('Product').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function getAdminStudentDealProducts() {
+  const { data, error } = await supabase
+    .from('Product')
+    .select(`
+      id,
+      name,
+      sku,
+      price,
+      discountPrice,
+      studentDeal,
+      status,
+      category:Category ( id, name ),
+      brand:Brand ( name ),
+      images:ProductImage ( imageUrl )
+    `)
+    .order('createdAt', { ascending: false })
+
+  if (error) throw error
+  return data || []
+}
+
+export async function updateAdminProductStudentDeal(productId: string, studentDeal: boolean) {
+  const { error } = await supabase
+    .from('Product')
+    .update({ studentDeal, updatedAt: new Date().toISOString() })
+    .eq('id', productId)
+
+  if (error) throw error
+}
+
+export async function getAdminStudentDeals() {
+  const { data, error } = await supabase
+    .from('StudentDeal')
+    .select(`
+      *,
+      product:Product ( id, name, sku, price ),
+      category:Category ( id, name )
+    `)
+    .order('createdAt', { ascending: false })
+
+  if (error) throw error
+  return data || []
+}
+
+function studentDealPayload(payload: StudentDealFormData) {
+  return {
+    title: payload.title,
+    slug: payload.slug,
+    description: payload.description || null,
+    discountType: payload.discountType,
+    discountValue: Number(payload.discountValue),
+    eligibility: payload.eligibility,
+    productId: payload.productId || null,
+    categoryId: payload.categoryId || null,
+    validFrom: new Date(payload.validFrom).toISOString(),
+    validTo: payload.validTo ? new Date(payload.validTo).toISOString() : null,
+    status: payload.status,
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+export async function createAdminStudentDeal(payload: StudentDealFormData) {
+  const { error } = await supabase.from('StudentDeal').insert(studentDealPayload(payload))
+  if (error) throw error
+
+  if (payload.productId && payload.status === 'ACTIVE') {
+    await updateAdminProductStudentDeal(payload.productId, true)
+  }
+}
+
+export async function updateAdminStudentDealStatus(id: string, status: string) {
+  const { error } = await supabase
+    .from('StudentDeal')
+    .update({ status, updatedAt: new Date().toISOString() })
+    .eq('id', id)
+
+  if (error) throw error
+}
+
+export async function deleteAdminStudentDeal(id: string) {
+  const { error } = await supabase.from('StudentDeal').delete().eq('id', id)
   if (error) throw error
 }
 
