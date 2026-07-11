@@ -194,6 +194,7 @@ model Order {
 
   deliveryAddress String
   deliveryMethod  String @default("HOME_DELIVERY")
+  paymentMethod   String @default("PAYSTACK")
   trackingNumber  String?
 
   createdAt DateTime @default(now())
@@ -462,4 +463,31 @@ model StoreSettings {
   visitUsBgImage  String?
   
   updatedAt       DateTime @updatedAt
+}
+
+model DeliveryMethod {
+  id                String   @id @default(uuid())
+  code              String   @unique
+  name              String
+  description       String?
+  fee               Decimal  @default(0)
+  estimatedDelivery String?
+  status            String   @default("ACTIVE")
+  displayOrder      Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PaymentMethod {
+  id                    String   @id @default(uuid())
+  code                  String   @unique
+  name                  String
+  description           String?
+  provider              String
+  instructions          String?
+  requiresOnlinePayment Boolean  @default(false)
+  status                String   @default("ACTIVE")
+  displayOrder          Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 }

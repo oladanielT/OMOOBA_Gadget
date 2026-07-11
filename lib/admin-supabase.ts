@@ -47,6 +47,57 @@ type StudentDealFormData = {
   status: string
 }
 
+export type AdminDeliveryMethod = {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  fee: number
+  estimatedDelivery: string | null
+  status: 'ACTIVE' | 'INACTIVE'
+  displayOrder: number
+}
+
+export type AdminDeliveryMethodInput = Omit<AdminDeliveryMethod, 'id'>
+
+export async function getAdminDeliveryMethods(): Promise<AdminDeliveryMethod[]> {
+  const { data, error } = await supabase
+    .from('DeliveryMethod')
+    .select('id, code, name, description, fee, estimatedDelivery, status, displayOrder')
+    .order('displayOrder', { ascending: true })
+
+  if (error) throw error
+  return (data || []).map((method: any) => ({ ...method, fee: Number(method.fee) }))
+}
+
+export async function createAdminDeliveryMethod(payload: AdminDeliveryMethodInput) {
+  const { data, error } = await supabase
+    .from('DeliveryMethod')
+    .insert(payload)
+    .select('*')
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function updateAdminDeliveryMethod(id: string, payload: AdminDeliveryMethodInput) {
+  const { data, error } = await supabase
+    .from('DeliveryMethod')
+    .update({ ...payload, updatedAt: new Date().toISOString() })
+    .eq('id', id)
+    .select('*')
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function deleteAdminDeliveryMethod(id: string) {
+  const { error } = await supabase.from('DeliveryMethod').delete().eq('id', id)
+  if (error) throw error
+}
+
 function toNullableNumber(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') return null
   return Number(value)

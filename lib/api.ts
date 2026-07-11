@@ -365,6 +365,40 @@ export async function getAddresses() {
   return data
 }
 
+export type DeliveryMethod = {
+  id: string
+  code: string
+  name: string
+  description?: string | null
+  fee: number
+  estimatedDelivery?: string | null
+  displayOrder: number
+}
+
+export async function getDeliveryMethods(): Promise<DeliveryMethod[]> {
+  const { data } = await api.get('/delivery-methods')
+  return (data.data || []).map((method: any) => ({
+    ...method,
+    fee: Number(method.fee),
+  }))
+}
+
+export type PaymentMethod = {
+  id: string
+  code: string
+  name: string
+  description?: string | null
+  provider: string
+  instructions?: string | null
+  requiresOnlinePayment: boolean
+  displayOrder: number
+}
+
+export async function getPaymentMethods(): Promise<PaymentMethod[]> {
+  const { data } = await api.get('/payment-methods')
+  return data.data || []
+}
+
 export async function createAddress(payload: any) {
   const { data } = await api.post('/user/addresses', payload, { headers: getAuthHeaders() })
   return data

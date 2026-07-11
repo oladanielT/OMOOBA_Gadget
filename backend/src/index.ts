@@ -9,6 +9,8 @@ import orderRoutes from './routes/order.routes'
 import adminRoutes from './routes/admin.routes'
 import cartRoutes from './routes/cart.routes'
 import userRoutes from './routes/user.routes'
+import deliveryRoutes from './routes/delivery.routes'
+import paymentMethodRoutes from './routes/payment-method.routes'
 
 dotenv.config()
 
@@ -38,6 +40,8 @@ app.use('/api/orders', orderRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/cart', cartRoutes)
 app.use('/api/user', userRoutes)
+app.use('/api/delivery-methods', deliveryRoutes)
+app.use('/api/payment-methods', paymentMethodRoutes)
 
 // Error Handling Middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

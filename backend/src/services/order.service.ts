@@ -2,7 +2,7 @@ import prisma from '../database/prisma'
 
 export class OrderService {
   static async createOrder(customerId: string, data: any) {
-    const { items, deliveryAddress, deliveryMethod = 'HOME_DELIVERY' } = data
+    const { items, deliveryAddress, deliveryMethod = 'HOME_DELIVERY', paymentMethod = 'PAYSTACK' } = data
 
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error('Order must contain at least one item')
@@ -38,10 +38,33 @@ export class OrderService {
       })
     }
     
-    let deliveryFee = 2500
-    if (deliveryMethod === 'STORE_PICKUP') deliveryFee = 0
-    else if (deliveryMethod === 'EXPRESS_DELIVERY') deliveryFee = 5000
-    else if (deliveryMethod === 'INSURED_DELIVERY') deliveryFee = 10000
+    const configuredDeliveryMethod = await prisma.deliveryMethod.findFirst({
+      where: {
+        code: deliveryMethod,
+        status: 'ACTIVE',
+      },
+    })
+
+    if (!configuredDeliveryMethod) {
+      throw new Error('The selected delivery method is no longer available')
+    }
+
+    const deliveryFee = Number(configuredDeliveryMethod.fee)
+
+    const configuredPaymentMethod = await prisma.paymentMethod.findFirst({
+      where: {
+        code: paymentMethod,
+        status: 'ACTIVE',
+      },
+    })
+
+    if (!configuredPaymentMethod) {
+      throw new Error('The selected payment method is no longer available')
+    }
+
+    if (paymentMethod === 'PAY_ON_PICKUP' && deliveryMethod !== 'STORE_PICKUP') {
+      throw new Error('Pay on pickup is only available with Store Pickup')
+    }
 
     const tax = subtotal * 0.075 // 7.5% VAT
     const total = subtotal + deliveryFee + tax
@@ -60,6 +83,7 @@ export class OrderService {
           total,
           deliveryAddress,
           deliveryMethod,
+          paymentMethod,
           items: {
             create: pricedItems.map((item: any) => ({
               productId: item.productId,
@@ -77,6 +101,7 @@ export class OrderService {
           orderId: newOrder.id,
           customerId,
           reference: orderNumber,
+          provider: configuredPaymentMethod.provider,
           amount: total,
           status: 'PENDING'
         }
@@ -103,6 +128,9 @@ export class OrderService {
     })
 
     if (!order) throw new Error('Order not found')
+    if (order.paymentMethod !== 'PAYSTACK') {
+      throw new Error('This order does not use Paystack payment verification')
+    }
 
     let verified = false
     const secretKey = process.env.PAYSTACK_SECRET_KEY
