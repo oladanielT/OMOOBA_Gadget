@@ -344,7 +344,7 @@
   }
 
   .animate-hero-shop-cta {
-    animation: hero-shop-cta-float 2.6s ease-in-out infinite;
+    box-shadow: 0 18px 34px rgb(249 115 22 / 24%);
   }
 
   @media (prefers-reduced-motion: reduce) {
