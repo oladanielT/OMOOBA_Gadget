@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   title: 'OMOOBA — Premium Gadgets, Delivered Royally',
   description:
     'OMOOBA is Nigeria\u2019s premium destination for authentic smartphones, laptops and accessories. Genuine devices, warranty-backed, delivered fast.',
-  generator: 'v0.app',
+  applicationName: 'OMOOBA',
   icons: {
     icon: [
       {
@@ -39,6 +39,7 @@ export const metadata: Metadata = {
         type: 'image/svg+xml',
       },
     ],
+    shortcut: '/icon-light-32x32.png',
     apple: '/apple-icon.png',
   },
 }

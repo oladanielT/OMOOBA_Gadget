@@ -17,31 +17,31 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 const brandTexts = [
   {
     id: 1,
-    title: "Upgrade your world.",
+    title: "Tech worthy of your ambition.",
     description:
-      "Premium smartphones, genuine warranty, and fast delivery—everything you need for your next upgrade.",
-    badge: "Latest smartphones",
-    primaryCta: "Shop smartphones",
+      "At OMOOBA, every upgrade gets the royal treatment, authentic smartphones, trusted warranty, and delivery you can count on.",
+    badge: "The OMOOBA standard",
+    primaryCta: "Find your next phone",
     primaryHref: "/shop?category=smartphones",
     background: "/hero-campaign-phones.png",
   },
   {
     id: 2,
-    title: "Power your next big move.",
+    title: "Built for your next big move.",
     description:
-      "Discover laptops built for ambitious work, bold ideas, and everything you want to create next.",
-    badge: "Performance laptops",
-    primaryCta: "Shop laptops",
+      "From bold ideas to serious business, OMOOBA brings you genuine performance laptops chosen for people going places.",
+    badge: "Power, picked for you",
+    primaryCta: "Discover your laptop",
     primaryHref: "/shop?category=laptops",
     background: "/hero-campaign-laptops.png",
   },
   {
     id: 3,
-    title: "Complete your setup.",
+    title: "Every detail. Elevated.",
     description:
-      "Smart accessories that bring more convenience, better sound, and effortless style to every day.",
-    badge: "Everyday essentials",
-    primaryCta: "Shop accessories",
+      "Finish your setup the OMOOBA way, with premium accessories that add better sound, smarter convenience, and effortless style.",
+    badge: "Complete the experience",
+    primaryCta: "Elevate your setup",
     primaryHref: "/shop?category=accessories",
     background: "/hero-campaign-accessories.png",
   },
@@ -86,7 +86,10 @@ export function Hero({ products = [] }: { products?: any[] }) {
           initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.025 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.15 : 0.9, ease: "easeOut" }}
+          transition={{
+            duration: prefersReducedMotion ? 0.15 : 0.9,
+            ease: "easeOut",
+          }}
         >
           <Image
             src={brandTexts[currentText].background}
